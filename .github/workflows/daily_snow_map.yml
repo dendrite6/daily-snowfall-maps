@@ -9,11 +9,13 @@ jobs:
   build-and-run:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write  # Explicitly grant permission to commit and push
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        persist-credentials: true  # Ensures git push uses the action's token permissions
 
     - name: Install System dependencies (for Cartopy and Geospatial libraries)
       run: |
@@ -38,5 +40,6 @@ jobs:
       run: |
         git config --local user.email "action@github.com"
         git config --local user.name "GitHub Action"
-        git add *.png
-        git diff --quiet && git diff --staged --quiet || (git commit -m "Update daily snow maps [skip ci]" && git push)
+        git add *.png index.html README.md
+        # Commits changes and triggers pages-build-deployment (no '[skip ci]')
+        git diff --quiet && git diff --staged --quiet || (git commit -m "Update daily snow maps" && git push)
