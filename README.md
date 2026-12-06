@@ -1,4 +1,3 @@
-html_content = """<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -200,42 +199,3 @@ html_content = """<!DOCTYPE html>
     </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w") as f:
-    f.write(html_content)
-
-print("Interactive dashboard with CSS Regional Zoom selectors successfully updated!")
-
-readme_content = """# Daily US Season-to-Date Snowfall Tracker & Climatology
-
-An automated, interactive dashboard tracking continental US (CONUS) season-to-date snowfall accumulation compared to the historical climatological average (2008–2025) and individual past winter seasons.
-
-## 🚀 Live Dashboard Features
-The public site features an interactive interface powered by vanilla JavaScript and CSS-based dynamic viewport scaling:
-- **Climatological Anomaly Map:** Compare the current 2026 season against the 18-year historical mean (2008-2025).
-- **Yearly Selector Map:** Compare 2026 snowfall against any specific individual year from 2008 through 2025 using a dropdown selector.
-- **Interactive Regional Zoom:** Both maps support dynamic zoom-panning for specific regions using dropdown controls. Visitors can instantly crop and magnify the maps to focus on any of the following regions:
-  * **Northwest**
-  * **North Central**
-  * **Great Lakes**
-  * **Northeast**
-  * **Mid-Atlantic**
-  * **Southeast**
-  * **South-Central**
-  * **Central**
-  * **Southwest**
-  * **West-Central**
-  * **Continental US (Full)**
-
-## 🛠️ Automated Pipeline
-1. **GitHub Action Scheduled Trigger:** The pipeline runs automatically every day at 15:00 UTC (or manually via `workflow_dispatch`).
-2. **Resilient Data Retrieval:** Python downloads the latest season-to-date NetCDF data from the NOAA NOHRSC server, with an automated 1-day fallback mechanism if NOAA's current daily dataset is not yet posted.
-3. **Map Rendering:** The script computes snowfall anomalies in inches and utilizes Cartopy to generate high-resolution geospatial visualizations.
-4. **Automated Commit & Push:** Updated map assets are committed directly back to the repository and instantly published to GitHub Pages.
-"""
-
-with open("README.md", "w") as f:
-    f.write(readme_content)
-
-print("README.md file successfully updated with regional zoom documentation!")
