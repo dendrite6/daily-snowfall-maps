@@ -1,4 +1,3 @@
-%%writefile generate_maps.py
 import os
 import urllib.request
 import urllib.error
