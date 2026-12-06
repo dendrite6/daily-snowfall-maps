@@ -1,4 +1,3 @@
-html_content = """<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -56,7 +55,7 @@ html_content = """<!DOCTYPE html>
     </style>
 </head>
 <body>
-    <h1>Daily Season-to-Date US Snowfall Maps</h1>
+    <h1>Season-to-Date US Snowfall Comparison Maps</h1>
     
     <!-- Primany Feature: Climatological Mean Comparison (Static) -->
     <div class="map-container">
@@ -112,9 +111,3 @@ html_content = """<!DOCTYPE html>
     </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w") as f:
-    f.write(html_content)
-
-print("Interactive dashboard webpage generated!")
