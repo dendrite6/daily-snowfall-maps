@@ -1,6 +1,6 @@
-# Daily Season-to-Date US Snowfall Maps
+# Season-to-Date US Snowfall Comparison Maps
 
-Welcome to the automated daily snowfall mapping dashboard. These maps are updated automatically every day using NOAA NOHRSC data.
+Welcome to the automated snowfall comparison mapping dashboard. These maps are updated automatically every day using NOAA NOHRSC data.
 
 ## 1. 2026 vs. 2025 Snowfall Comparison
 This map shows the difference in snow accumulation between the current 2026 season and the 2025 season (Sept 30 to present).
