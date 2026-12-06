@@ -26,7 +26,7 @@ os.makedirs(cache_dir, exist_ok=True)
 def fetch_nohrsc_season(year: int, month_day_str: str, month_str: str) -> str | None:
     filename = f"sfav2_CONUS_{year}093012_to_{year}{month_day_str}12.nc"
     local_path = os.path.join(cache_dir, filename)
-    url = f"{base_url}/{year}{month_str}/{filename}"
+    url = f" {base_url}/{year}{month_str}/{filename}"
 
     if not os.path.exists(local_path):
         try:
@@ -37,7 +37,7 @@ def fetch_nohrsc_season(year: int, month_day_str: str, month_str: str) -> str | 
             return None
     return local_path
 
-# 1. Download Current Year Data (with fallback to yesterday if today's dataset isn't posted yet)
+# 1. Download Current Year Data (with fallback)
 path_2026 = fetch_nohrsc_season(CURRENT_YEAR, end_month_day, end_month)
 if not path_2026:
     print(f"Today's data ({end_month_day}) is not available yet. Falling back to yesterday's date...")
@@ -47,12 +47,12 @@ if not path_2026:
     path_2026 = fetch_nohrsc_season(CURRENT_YEAR, end_month_day, end_month)
 
 if not path_2026:
-    raise RuntimeError(f"Could not find 2026 data for today ({datetime.now(timezone.utc).strftime('%m%d')}) or yesterday ({end_month_day}).")
+    raise RuntimeError(f"Could not find 2026 data for today or yesterday.")
 
 ds_2026 = xr.open_dataset(path_2026)
 snow_2026 = ds_2026["Data"] * M_TO_INCHES
 
-# Helper function to plot maps consistently
+# Consistent map plotting helper
 def generate_map(data, title, filename, label):
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=150)
@@ -90,30 +90,29 @@ def generate_map(data, title, filename, label):
     plt.close()
     print(f"Saved map: {filename}")
 
-# --- MAP 1: 2026 vs 2025 ---
-path_2025 = fetch_nohrsc_season(2025, end_month_day, end_month)
-if path_2025:
-    with xr.open_dataset(path_2025) as ds:
-        snow_2025 = ds["Data"] * M_TO_INCHES
-    snow_diff_2025 = snow_2026 - snow_2025
-    snow_diff_2025 = snow_diff_2025.where((snow_2026 > 0) | (snow_2025 > 0))
-    generate_map(
-        snow_diff_2025,
-        "NOHRSC Season-to-Date Snowfall Difference: 2026 vs. 2025",
-        "snowfall_diff_2026_vs_2025.png",
-        "Snowfall Difference (Inches)  [Brown = Below 2025 | Blue = Above 2025]"
-    )
-
-# --- MAP 2: 2026 vs Climatology (2008-2025) ---
+# --- Download historical datasets ---
 historical_arrays = []
 valid_years = []
+
 for yr in range(START_YEAR, END_YEAR + 1):
     path = fetch_nohrsc_season(yr, end_month_day, end_month)
     if path:
         with xr.open_dataset(path) as ds:
-            historical_arrays.append(ds["Data"].values * M_TO_INCHES)
+            snow_hist = ds["Data"].values * M_TO_INCHES
+            historical_arrays.append(snow_hist)
             valid_years.append(yr)
+            
+            # Map 1 Series: Generate 2026 vs This Individual Historical Year Map
+            snow_diff_individual = snow_2026 - snow_hist
+            snow_diff_individual = snow_diff_individual.where((snow_2026 > 0) | (snow_hist > 0))
+            generate_map(
+                snow_diff_individual,
+                f"NOHRSC Season-to-Date Snowfall Difference: 2026 vs. {yr}",
+                f"snowfall_diff_2026_vs_{yr}.png",
+                f"Snowfall Difference (Inches)  [Brown = Below {yr} | Blue = Above {yr}]"
+            )
 
+# --- Map 2: 2026 vs Climatology (2008-2025 Mean) ---
 if historical_arrays:
     climo_mean_values = np.nanmean(np.stack(historical_arrays, axis=0), axis=0)
     climo_mean = xr.DataArray(climo_mean_values, coords={"lat": ds_2026["lat"], "lon": ds_2026["lon"]}, dims=["lat", "lon"])
