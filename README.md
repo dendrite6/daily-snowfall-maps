@@ -237,7 +237,7 @@
     </div>
 
     <div class="footer">
-        <p>Maps automatically generated daily from NOAA NOHRSC climate grids.</p>
+        <p>Maps automatically generated daily around 15Z from NOAA NOHRSC climate grids.</p>
     </div>
 
     <script>
