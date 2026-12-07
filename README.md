@@ -2,7 +2,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daily US Snowfall Anomalies & Records</title>
+    <title>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -10,21 +10,29 @@
             max-width: 1200px;
             margin: 0 auto;
             padding: 20px;
-            background-color: #f8f9fa;
-            color: #333;
+            background-color: #0f172a; /* Even darker, highly contrasted slate background */
+            color: #f1f5f9; 
         }
         h1 {
             text-align: center;
-            color: #0b2240;
+            color: #f8fafc;
             margin-bottom: 30px;
+            font-size: 2.2rem;
+            font-weight: 800;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
         }
         .map-container {
-            background-color: white;
+            background-color: #ffffff;
             border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
             margin-bottom: 40px;
             padding: 25px;
             text-align: center;
+            color: #1e293b; 
+        }
+        .map-container h2 {
+            color: #0f172a;
+            margin-top: 0;
         }
         .selector-box {
             margin-bottom: 20px;
@@ -39,22 +47,21 @@
             padding: 8px 12px;
             font-size: 1rem;
             border-radius: 4px;
-            border: 1px solid #ccc;
+            border: 1px solid #cbd5e1;
             background-color: #fff;
             cursor: pointer;
             font-weight: bold;
-            color: #0b2240;
+            color: #0f172a;
         }
-        /* CSS Zoom & Pan Container */
         .map-viewport {
             overflow: hidden;
             position: relative;
             width: 100%;
             max-width: 1000px;
             margin: 15px auto 0 auto;
-            border: 1px solid #ddd;
+            border: 1px solid #e2e8f0;
             border-radius: 4px;
-            background: #dce9f5; /* matches ocean background */
+            background: #dce9f5; 
         }
         .map-viewport img {
             width: 100%;
@@ -67,12 +74,11 @@
             text-align: center;
             margin-top: 50px;
             font-size: 0.9em;
-            color: #666;
+            color: #94a3b8;
         }
     </style>
 </head>
 <body>
-    <h1>Daily Season-to-Date US Snowfall Tracker</h1>
 
     <!-- MAP 1: 2026 vs Climatological Mean -->
     <div class="map-container">
@@ -101,7 +107,7 @@
         </div>
     </div>
 
-    <!-- MAP 2: STRICT SNOWFALL RECORDS MAP (New Integration) -->
+    <!-- MAP 2: STRICT SNOWFALL RECORDS MAP -->
     <div class="map-container">
         <h2>2026 Season-to-Date Strict Snowfall Records</h2>
         <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008–2025 range.</p>
@@ -128,7 +134,7 @@
         </div>
     </div>
 
-    <!-- MAP 3: Year-by-Year Comparison (Dynamic Dropdown Selector) -->
+    <!-- MAP 3: Year-by-Year Comparison -->
     <div class="map-container">
         <h2>Compare 2026 Snowfall to a Specific Year</h2>
         <p>Compare the current 2026 season directly with any single individual year.</p>
@@ -186,7 +192,6 @@
     </div>
 
     <script>
-        // Zoom mappings (transform style coordinates matching your map setup)
         const zoomTransforms = {
             'conus': 'scale(1) translate(0%, 0%)',
             'nw':    'scale(2.2) translate(22%, 18%)',
