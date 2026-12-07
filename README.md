@@ -10,12 +10,13 @@
             max-width: 1200px;
             margin: 0 auto;
             padding: 20px;
-            background-color: #0f172a; /* Even darker, highly contrasted slate background */
+            background-color: #0f172a; /* Sleek Slate Dark Theme */
             color: #f1f5f9;
         }
         h1 {
             text-align: center;
             color: #f8fafc;
+            margin-top: 20px;
             margin-bottom: 30px;
             font-size: 2.2rem;
             font-weight: 800;
@@ -79,6 +80,7 @@
     </style>
 </head>
 <body>
+    <!-- Page starts directly with the requested Unified Page Heading -->
     <h1>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</h1>
 
     <!-- MAP 1: 2026 vs Climatological Mean -->
@@ -193,7 +195,7 @@
     </div>
 
     <script>
-        const zoomTransforms = {
+        const zoomTransforms = { 
             'conus': 'scale(1) translate(0%, 0%)',
             'nw':    'scale(2.2) translate(22%, 18%)',
             'nc':    'scale(2.2) translate(3%, 18%)',
