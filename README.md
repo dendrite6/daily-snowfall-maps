@@ -120,6 +120,11 @@
             position: relative;
             z-index: 1;
         }
+        .last-updated {
+            font-style: italic;
+            color: #64748b;
+            margin-top: 5px;
+        }
     </style>
 </head>
 <body>
@@ -237,7 +242,8 @@
     </div>
 
     <div class="footer">
-        <p>Maps automatically generated daily around 15Z from NOAA NOHRSC climate grids.</p>
+        <p>Maps automatically generated daily from NOAA NOHRSC climate grids.</p>
+        <p class="last-updated" id="update-timestamp">Last Updated: Loading...</p>
     </div>
 
     <script>
@@ -275,22 +281,40 @@
         function createSnowflakes() {
             const overlay = document.getElementById('snow-overlay');
             const flakeSymbols = ['❄', '❅', '❆', '•'];
-            const numFlakes = 45; 
+            const numFlakes = 45;
 
             for (let i = 0; i < numFlakes; i++) {
                 const flake = document.createElement('div');
                 flake.className = 'snowflake';
                 flake.innerText = flakeSymbols[Math.floor(Math.random() * flakeSymbols.length)];
-                
+
                 flake.style.left = `${Math.random() * 100}vw`;
                 flake.style.fontSize = `${0.6 + Math.random() * 1.2}em`;
                 flake.style.animationDuration = `${5 + Math.random() * 12}s`;
                 flake.style.animationDelay = `${Math.random() * -15}s`;
-                
+
                 overlay.appendChild(flake);
             }
         }
         createSnowflakes();
+
+        // Set the dynamic last modified timestamp of the document
+        function setLastUpdated() {
+            const timestampEl = document.getElementById('update-timestamp');
+            if (document.lastModified) {
+                const options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
+                const lastModifiedDate = new Date(document.lastModified);
+                // If the lastModified date returns invalid or is default, fallback to current client date
+                if (!isNaN(lastModifiedDate.getTime())) {
+                    timestampEl.innerText = "Last Updated: " + lastModifiedDate.toLocaleDateString('en-US', options);
+                } else {
+                    timestampEl.innerText = "Last Updated: " + new Date().toLocaleDateString('en-US', options);
+                }
+            } else {
+                timestampEl.innerText = "Last Updated: Just now";
+            }
+        }
+        setLastUpdated();
     </script>
 </body>
 </html>
