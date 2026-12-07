@@ -10,8 +10,47 @@
             max-width: 1200px;
             margin: 0 auto;
             padding: 20px;
-            background-color: #0f172a; /* Sleek Slate Dark Theme */
+            background-color: #0f172a; /* Slate dark theme background */
             color: #f1f5f9;
+            position: relative;
+            overflow-x: hidden;
+        }
+        /* Snowflake animation background overlay */
+        .snow-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: #ffffff;
+            font-size: 1em;
+            user-select: none;
+            pointer-events: none;
+            opacity: 0.8;
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(105vh) rotate(360deg);
+                opacity: 0;
+            }
         }
         h1 {
             text-align: center;
@@ -30,6 +69,8 @@
             padding: 25px;
             text-align: center;
             color: #1e293b;
+            position: relative;
+            z-index: 1;
         }
         .map-container h2 {
             color: #0f172a;
@@ -76,10 +117,15 @@
             margin-top: 50px;
             font-size: 0.9em;
             color: #94a3b8;
+            position: relative;
+            z-index: 1;
         }
     </style>
 </head>
 <body>
+    <!-- Snowflake background container -->
+    <div class="snow-overlay" id="snow-overlay"></div>
+
     <!-- Page starts directly with the requested Unified Page Heading -->
     <h1>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</h1>
 
@@ -195,7 +241,7 @@
     </div>
 
     <script>
-        const zoomTransforms = { 
+        const zoomTransforms = {
             'conus': 'scale(1) translate(0%, 0%)',
             'nw':    'scale(2.2) translate(22%, 18%)',
             'nc':    'scale(2.2) translate(3%, 18%)',
@@ -224,6 +270,27 @@
             imgEl.src = `snowfall_diff_2026_vs_${selectedYear}.png`;
             imgEl.alt = `2026 vs ${selectedYear} Snowfall Comparison Map`;
         }
+
+        // Dynamic Snowflake Generator for background theme decoration
+        function createSnowflakes() {
+            const overlay = document.getElementById('snow-overlay');
+            const flakeSymbols = ['❄', '❅', '❆', '•'];
+            const numFlakes = 45; 
+
+            for (let i = 0; i < numFlakes; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.innerText = flakeSymbols[Math.floor(Math.random() * flakeSymbols.length)];
+                
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.fontSize = `${0.6 + Math.random() * 1.2}em`;
+                flake.style.animationDuration = `${5 + Math.random() * 12}s`;
+                flake.style.animationDelay = `${Math.random() * -15}s`;
+                
+                overlay.appendChild(flake);
+            }
+        }
+        createSnowflakes();
     </script>
 </body>
 </html>
