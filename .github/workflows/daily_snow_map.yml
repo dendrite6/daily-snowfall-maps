@@ -36,15 +36,17 @@ jobs:
       run: |
         python generate_maps.py
 
-    - name: Commit and push changes
+   name: Commit and push changes
       run: |
         git config --local user.email "action@github.com"
         git config --local user.name "GitHub Action"
         
-        # Safely add files only if they exist to prevent "pathspec did not match" crashes
-        git add *.png || true
+        # Force add the three main display pages and all generated PNG assets
+        git add snowfall_historical_records_conus.png || true
+        git add snowfall_anomaly_2026_vs_climo.png || true
+        git add snowfall_diff_2026_vs_*.png || true
         [ -f index.html ] && git add index.html || true
         [ -f README.md ] && git add README.md || true
         
-        # Commit and push only if there are changes
+        # Commit and push only if actual changes are present
         git diff --quiet && git diff --staged --quiet || (git commit -m "Update daily snow maps" && git push)
