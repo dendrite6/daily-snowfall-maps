@@ -1,4 +1,3 @@
-html_content = """<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -219,9 +218,4 @@ html_content = """<!DOCTYPE html>
         }
     </script>
 </body>
-</html>"""
-
-with open("index.html", "w") as f:
-    f.write(html_content)
-
-print("Interactive dashboard webpage generated!")
+</html>
