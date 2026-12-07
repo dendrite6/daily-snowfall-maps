@@ -11,7 +11,7 @@
             margin: 0 auto;
             padding: 20px;
             background-color: #0f172a; /* Even darker, highly contrasted slate background */
-            color: #f1f5f9; 
+            color: #f1f5f9;
         }
         h1 {
             text-align: center;
@@ -28,7 +28,7 @@
             margin-bottom: 40px;
             padding: 25px;
             text-align: center;
-            color: #1e293b; 
+            color: #1e293b;
         }
         .map-container h2 {
             color: #0f172a;
@@ -61,7 +61,7 @@
             margin: 15px auto 0 auto;
             border: 1px solid #e2e8f0;
             border-radius: 4px;
-            background: #dce9f5; 
+            background: #dce9f5;
         }
         .map-viewport img {
             width: 100%;
@@ -79,12 +79,13 @@
     </style>
 </head>
 <body>
+    <h1>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</h1>
 
     <!-- MAP 1: 2026 vs Climatological Mean -->
     <div class="map-container">
         <h2>2026 vs. Climatological Mean (2008–2025)</h2>
         <p>This map displays the current season's departure from the historical 18-year average.</p>
-        
+
         <div class="selector-box">
             <label for="zoom-anomaly">Regional Zoom: </label>
             <select id="zoom-anomaly" onchange="applyZoom('anomaly-img', this.value)">
@@ -111,7 +112,7 @@
     <div class="map-container">
         <h2>2026 Season-to-Date Strict Snowfall Records</h2>
         <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008–2025 range.</p>
-        
+
         <div class="selector-box">
             <label for="zoom-records">Regional Zoom: </label>
             <select id="zoom-records" onchange="applyZoom('records-img', this.value)">
@@ -138,7 +139,7 @@
     <div class="map-container">
         <h2>Compare 2026 Snowfall to a Specific Year</h2>
         <p>Compare the current 2026 season directly with any single individual year.</p>
-        
+
         <div class="selector-box">
             <div>
                 <label for="year-select">Select year: </label>
@@ -217,7 +218,7 @@
             const selectEl = document.getElementById('year-select');
             const imgEl = document.getElementById('comparison-map-img');
             const selectedYear = selectEl.value;
-            
+
             imgEl.src = `snowfall_diff_2026_vs_${selectedYear}.png`;
             imgEl.alt = `2026 vs ${selectedYear} Snowfall Comparison Map`;
         }
