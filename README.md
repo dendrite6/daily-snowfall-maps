@@ -272,15 +272,15 @@
         };
 
         const climoMapConfig = {
-            'departure': {
-                src: 'snowfall_anomaly_2026_vs_climo.png',
-                alt: '2026 vs Climatology Snowfall Departure Map',
-                desc: "This map displays the current season's departure (in inches) from the historical 18-year average."
-            },
             'percent': {
                 src: 'snowfall_pct_of_normal_2026.png',
                 alt: '2026 Season-to-Date Percent of Normal Snowfall Map',
                 desc: "This map displays current season-to-date snowfall as a percentage of the 2008–2025 average."
+            },
+            'departure': {
+                src: 'snowfall_anomaly_2026_vs_climo.png',
+                alt: '2026 vs Climatology Snowfall Departure Map',
+                desc: "This map displays the current season's departure (in inches) from the historical 18-year average."
             },
             'percentile': {
                 src: 'snowfall_percentile_2026.png',
