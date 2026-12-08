@@ -253,7 +253,7 @@
     </div>
 
     <div class="footer">
-        <p>Maps automatically generated daily from NOAA NOHRSC climate grids.</p>
+        <p>Maps automatically generated daily around 16Z from NOAA NOHRSC climate grids.</p>
         <p class="last-updated" id="update-timestamp">Last Updated: Loading...</p>
     </div>
 
