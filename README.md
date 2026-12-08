@@ -143,8 +143,8 @@
             <div>
                 <label for="climo-metric-select">Select map: </label>
                 <select id="climo-metric-select" onchange="updateClimoMap()">
-                    <option value="departure" selected>Snowfall Departure</option>
                     <option value="percent">Percent of Normal</option>
+                    <option value="departure" selected>Snowfall Departure</option>
                     <option value="percentile">Snowfall Percentile</option>
                 </select>
             </div>
