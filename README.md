@@ -148,6 +148,7 @@
                     <option value="percentile">Snowfall Percentile</option>
                     <option value="season_26_27">26/27 snowfall</option>
                     <option value="climo_mean">Climatological Mean</option>
+                    <option value="cumulative_volume">Cumulative Snowfall Volume Tracker</option>
                 </select>
             </div>
 
@@ -298,6 +299,11 @@
                 src: 'snowfall_climo_mean_2008_2025.png',
                 alt: '2008–2025 Climatological Mean Season-to-Date Snowfall Map',
                 desc: "This map displays average accumulated snowfall since September 30 across the 2008–2025 historical baseline."
+            },
+            'cumulative_volume': {
+                src: 'snowfall_cumulative_tracker_full.png',
+                alt: 'CONUS Full-Season Cumulative Snowfall Volume Tracker',
+                desc: "This chart tracks combined CONUS snowfall volume across the full September 30 – June 1 season against the 2008–2025 historical range and mean."
             }
         };
 
@@ -375,3 +381,4 @@
     </script>
 </body>
 </html>
+```[cite: 13]
