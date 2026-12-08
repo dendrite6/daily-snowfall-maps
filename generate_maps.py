@@ -67,7 +67,7 @@ formatted_date = f"{file_end_dt.strftime('%b')} {file_end_dt.day}"
 def generate_map(data, title, filename, label):
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=150)
-    ax.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
+    ax.set_extent([-125, -63.5, 24, 50], crs=ccrs.PlateCarree())
 
     ax.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
     ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
