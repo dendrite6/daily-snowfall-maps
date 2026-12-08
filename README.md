@@ -290,6 +290,11 @@
             }
         };
 
+        function withCacheBust(url) {
+            const sep = url.includes('?') ? '&' : '?';
+            return `${url}${sep}v=${Date.now()}`;
+        }
+
         function applyZoom(imgId, regionKey) {
             const img = document.getElementById(imgId);
             if (img && zoomTransforms[regionKey]) {
@@ -304,7 +309,7 @@
             const config = climoMapConfig[metric];
 
             if (config) {
-                imgEl.src = config.src;
+                imgEl.src = withCacheBust(config.src);
                 imgEl.alt = config.alt;
                 descEl.innerText = config.desc;
             }
@@ -315,7 +320,7 @@
             const imgEl = document.getElementById('comparison-map-img');
             const selectedYear = selectEl.value;
 
-            imgEl.src = `snowfall_diff_2026_vs_${selectedYear}.png`;
+            imgEl.src = withCacheBust(`snowfall_diff_2026_vs_${selectedYear}.png`);
             imgEl.alt = `2026 vs ${selectedYear} Snowfall Comparison Map`;
         }
 
