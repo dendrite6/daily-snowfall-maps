@@ -137,27 +137,38 @@
     <!-- MAP 1: 2026 vs Climatological Mean -->
     <div class="map-container">
         <h2>2026 vs. Climatological Mean (2008–2025)</h2>
-        <p>This map displays the current season's departure from the historical 18-year average.</p>
+        <p id="climo-description">This map displays the current season's departure (in inches) from the historical 18-year average.</p>
 
         <div class="selector-box">
-            <label for="zoom-anomaly">Regional Zoom: </label>
-            <select id="zoom-anomaly" onchange="applyZoom('anomaly-img', this.value)">
-                <option value="conus">Continental US (Full)</option>
-                <option value="nw">Northwest</option>
-                <option value="nc">North Central</option>
-                <option value="gl">Great Lakes</option>
-                <option value="ne">Northeast</option>
-                <option value="ma">Mid-Atlantic</option>
-                <option value="se">Southeast</option>
-                <option value="sc">South-Central</option>
-                <option value="c">Central</option>
-                <option value="sw">Southwest</option>
-                <option value="wc">West-Central</option>
-            </select>
+            <div>
+                <label for="climo-metric-select">Select view: </label>
+                <select id="climo-metric-select" onchange="updateClimoMap()">
+                    <option value="departure" selected>Snowfall Departure</option>
+                    <option value="percent">Percent of Normal</option>
+                    <option value="percentile">Snowfall Percentile</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="zoom-anomaly">Regional Zoom: </label>
+                <select id="zoom-anomaly" onchange="applyZoom('anomaly-img', this.value)">
+                    <option value="conus">Continental US (Full)</option>
+                    <option value="nw">Northwest</option>
+                    <option value="nc">North Central</option>
+                    <option value="gl">Great Lakes</option>
+                    <option value="ne">Northeast</option>
+                    <option value="ma">Mid-Atlantic</option>
+                    <option value="se">Southeast</option>
+                    <option value="sc">South-Central</option>
+                    <option value="c">Central</option>
+                    <option value="sw">Southwest</option>
+                    <option value="wc">West-Central</option>
+                </select>
+            </div>
         </div>
 
         <div class="map-viewport">
-            <img id="anomaly-img" src="snowfall_anomaly_2026_vs_climo.png" alt="2026 vs Climatology Snowfall Anomaly Map">
+            <img id="anomaly-img" src="snowfall_anomaly_2026_vs_climo.png" alt="2026 vs Climatology Snowfall Departure Map">
         </div>
     </div>
 
@@ -261,10 +272,41 @@
             'wc':    'scale(2.2) translate(20%, 5%)'
         };
 
+        const climoMapConfig = {
+            'departure': {
+                src: 'snowfall_anomaly_2026_vs_climo.png',
+                alt: '2026 vs Climatology Snowfall Departure Map',
+                desc: "This map displays the current season's departure (in inches) from the historical 18-year average."
+            },
+            'percent': {
+                src: 'snowfall_pct_of_normal_2026.png',
+                alt: '2026 Season-to-Date Percent of Normal Snowfall Map',
+                desc: "This map displays current season-to-date snowfall as a percentage of the 2008–2025 average."
+            },
+            'percentile': {
+                src: 'snowfall_percentile_2026.png',
+                alt: '2026 Season-to-Date Snowfall Percentile Map',
+                desc: "This map ranks current season-to-date snowfall by historical percentile relative to 2008–2025."
+            }
+        };
+
         function applyZoom(imgId, regionKey) {
             const img = document.getElementById(imgId);
             if (img && zoomTransforms[regionKey]) {
                 img.style.transform = zoomTransforms[regionKey];
+            }
+        }
+
+        function updateClimoMap() {
+            const metric = document.getElementById('climo-metric-select').value;
+            const imgEl = document.getElementById('anomaly-img');
+            const descEl = document.getElementById('climo-description');
+            const config = climoMapConfig[metric];
+
+            if (config) {
+                imgEl.src = config.src;
+                imgEl.alt = config.alt;
+                descEl.innerText = config.desc;
             }
         }
 
@@ -304,7 +346,6 @@
             if (document.lastModified) {
                 const options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
                 const lastModifiedDate = new Date(document.lastModified);
-                // If the lastModified date returns invalid or is default, fallback to current client date
                 if (!isNaN(lastModifiedDate.getTime())) {
                     timestampEl.innerText = "Last Updated: " + lastModifiedDate.toLocaleDateString('en-US', options);
                 } else {
