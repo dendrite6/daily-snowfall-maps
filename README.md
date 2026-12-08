@@ -100,7 +100,6 @@
             position: relative;
             width: 100%;
             max-width: 1000px;
-            aspect-ratio: 14 / 8;
             margin: 15px auto 0 auto;
             border: 1px solid #e2e8f0;
             border-radius: 4px;
@@ -108,8 +107,7 @@
         }
         .map-viewport img {
             width: 100%;
-            height: 100%;
-            object-fit: contain;
+            height: auto;
             display: block;
             transition: transform 0.4s ease-in-out;
             transform-origin: center center;
