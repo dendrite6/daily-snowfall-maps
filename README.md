@@ -141,7 +141,7 @@
 
         <div class="selector-box">
             <div>
-                <label for="climo-metric-select">Select view: </label>
+                <label for="climo-metric-select">Select map: </label>
                 <select id="climo-metric-select" onchange="updateClimoMap()">
                     <option value="departure" selected>Snowfall Departure</option>
                     <option value="percent">Percent of Normal</option>
