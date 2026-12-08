@@ -17,6 +17,14 @@ jobs:
       with:
         persist-credentials: true  # Ensures git push uses the action's token permissions
 
+    - name: Cache NOHRSC NetCDF files
+      uses: actions/cache@v4
+      with:
+        path: nohrsc_cache
+        key: nohrsc-${{ github.run_id }}
+        restore-keys: |
+          nohrsc-
+
     - name: Install System dependencies (for Cartopy and Geospatial libraries)
       run: |
         sudo apt-get update
@@ -26,6 +34,7 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: '3.11'
+        cache: 'pip'
 
     - name: Install Python dependencies
       run: |
@@ -41,9 +50,11 @@ jobs:
         git config --local user.email "action@github.com"
         git config --local user.name "GitHub Action"
         
-        # Force add the three main display pages and all generated PNG assets
+        # Stage all generated climatology, record, and year-by-year PNG assets
         git add snowfall_historical_records_conus.png || true
         git add snowfall_anomaly_2026_vs_climo.png || true
+        git add snowfall_pct_of_normal_2026.png || true
+        git add snowfall_percentile_2026.png || true
         git add snowfall_diff_2026_vs_*.png || true
         [ -f index.html ] && git add index.html || true
         [ -f README.md ] && git add README.md || true
