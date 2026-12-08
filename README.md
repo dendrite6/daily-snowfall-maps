@@ -137,14 +137,14 @@
     <!-- MAP 1: 2026/27 vs Climatological Mean -->
     <div class="map-container">
         <h2>2026/27 vs. Climatological Mean (2008/09–2025/26)</h2>
-        <p id="climo-description">This map displays the current season's departure (in inches) from the historical 18-year average.</p>
+        <p id="climo-description">This map displays current season-to-date snowfall as a percentage of the 2008–2025 average.</p>
 
         <div class="selector-box">
             <div>
                 <label for="climo-metric-select">Select map: </label>
                 <select id="climo-metric-select" onchange="updateClimoMap()">
-                    <option value="percent">Percent of Normal</option>
-                    <option value="departure" selected>Snowfall Departure</option>
+                    <option value="percent" selected>Percent of Normal</option>
+                    <option value="departure">Snowfall Departure</option>
                     <option value="percentile">Snowfall Percentile</option>
                 </select>
             </div>
@@ -168,14 +168,14 @@
         </div>
 
         <div class="map-viewport">
-            <img id="anomaly-img" src="snowfall_anomaly_2026_vs_climo.png" alt="2026 vs Climatology Snowfall Departure Map">
+            <img id="anomaly-img" src="snowfall_pct_of_normal_2026.png" alt="2026 Season-to-Date Percent of Normal Snowfall Map">
         </div>
     </div>
 
     <!-- MAP 2: STRICT SNOWFALL RECORDS MAP -->
     <div class="map-container">
         <h2>2026/27 Season-to-Date Strict Snowfall Records</h2>
-        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation compared to the 2008/09–2025/26 range.</p>
+        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/09–2025/26 range.</p>
 
         <div class="selector-box">
             <label for="zoom-records">Regional Zoom: </label>
