@@ -146,6 +146,8 @@
                     <option value="percent" selected>Percent of Normal</option>
                     <option value="departure">Snowfall Departure</option>
                     <option value="percentile">Snowfall Percentile</option>
+                    <option value="season_26_27">26/27 snowfall</option>
+                    <option value="climo_mean">Climatological Mean</option>
                 </select>
             </div>
 
@@ -286,6 +288,16 @@
                 src: 'snowfall_percentile_2026.png',
                 alt: '2026 Season-to-Date Snowfall Percentile Map',
                 desc: "This map ranks current season-to-date snowfall by historical percentile relative to 2008–2025."
+            },
+            'season_26_27': {
+                src: 'snowfall_2026_season_to_date.png',
+                alt: '2026/27 Season-to-Date Total Snowfall Map',
+                desc: "This map displays total accumulated snowfall since September 30 for the 2026/27 season."
+            },
+            'climo_mean': {
+                src: 'snowfall_climo_mean_2008_2025.png',
+                alt: '2008–2025 Climatological Mean Season-to-Date Snowfall Map',
+                desc: "This map displays average accumulated snowfall since September 30 across the 2008–2025 historical baseline."
             }
         };
 
