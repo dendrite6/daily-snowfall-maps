@@ -21,7 +21,8 @@ START_YEAR = 2008
 END_YEAR = 2025
 CURRENT_YEAR = 2026
 M_TO_INCHES = 39.3701
-MIN_CLIMO_INCHES = 0.5  # Mask out trace-snow regions on % and percentile maps
+MIN_CLIMO_INCHES = 0.5         # Mask out trace-snow regions on % and percentile maps
+TRACE_THRESHOLD_INCHES = 0.01  # Below this is unshaded (NaN) on total accumulation maps
 
 base_url = "https://www.nohrsc.noaa.gov/snowfall_v2/data"
 cache_dir = "nohrsc_cache"
@@ -120,7 +121,7 @@ for yr in range(START_YEAR, END_YEAR + 1):
                 f"Snowfall Difference (Inches)  [Brown = Below {yr} | Blue = Above {yr}]"
             )
 
-# --- Climatology Comparisons (Departure, Percent of Normal, and Percentile) ---
+# --- Climatology Comparisons (Departure, Percent of Normal, Percentile, and Totals) ---
 if historical_arrays:
     hist_stack = np.stack(historical_arrays, axis=0)
     climo_range = f"{min(valid_years)}–{max(valid_years)}"
@@ -286,6 +287,104 @@ if historical_arrays:
     plt.savefig("snowfall_percentile_2026.png", bbox_inches="tight")
     plt.close()
     print("Saved map: snowfall_percentile_2026.png")
+
+    # Map 2D & Map 2E: Season-to-Date Total Snowfall (2026) and Climatological Mean (2008–2025)
+    bounds_acc_in = [
+        0.01,    # trace
+        0.1,     # 0.1 in.
+        1.0,     # 1 in.
+        2.0,     # 2 in.
+        6.0,     # 6 in.
+        12.0,    # 1 ft.
+        24.0,    # 2 ft.
+        36.0,    # 3 ft.
+        48.0,    # 4 ft.
+        72.0,    # 6 ft.
+        96.0,    # 8 ft.
+        120.0,   # 10 ft.
+        180.0,   # 15 ft.
+        240.0,   # 20 ft.
+        360.0,   # 30 ft.
+        480.0,   # 40 ft.
+        600.0,   # 50 ft.
+    ]
+
+    tick_labels_acc = [
+        "trace", "0.1 in.", "1 in.", "2 in.", "6 in.",
+        "1 ft.", "2 ft.", "3 ft.", "4 ft.", "6 ft.", "8 ft.",
+        "10 ft.", "15 ft.", "20 ft.", "30 ft.", "40 ft.", "50 ft."
+    ]
+
+    interior_colors_16 = [
+        "#cfe4f7",  # trace..0.1 in. (blue)
+        "#9ecae1",  # 0.1..1 in. (blue)
+        "#6baed6",  # 1..2 in. (blue)
+        "#3182bd",  # 2..6 in. (blue)
+        "#08519c",  # 6 in...1 ft. (blue)
+        "#fff176",  # 1–2 ft. (yellow at 1 ft.)
+        "#ffb74d",  # 2–3 ft. (orange)
+        "#f57c00",  # 3–4 ft. (deep orange)
+        "#e53935",  # 4–6 ft. (red by 4 ft.)
+        "#b71c1c",  # 6–8 ft. (dark red)
+        "#7f0000",  # 8–10 ft. (deep red)
+        "#e1bee7",  # 10–15 ft. (Purple 1 - lightest, starts at 10 ft.)
+        "#ba68c8",  # 15–20 ft. (Purple 2)
+        "#9c27b0",  # 20–30 ft. (Purple 3)
+        "#6a1b9a",  # 30–40 ft. (Purple 4)
+        "#38006b",  # 40–50 ft. (Purple 5)
+    ]
+    over_teal = "#008080"  # > 50 ft. (> 600 in.) — teal
+
+    cmap_acc = mcolors.ListedColormap(interior_colors_16)
+    cmap_acc.set_bad(alpha=0.0)
+    cmap_acc.set_over(over_teal)
+    norm_acc = mcolors.BoundaryNorm(bounds_acc_in, ncolors=cmap_acc.N)
+
+    def plot_accumulation_map(data_inches: np.ndarray, title: str, out_filename: str) -> None:
+        proj_acc = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
+        fig_acc, ax_acc = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj_acc}, dpi=150)
+        ax_acc.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
+
+        ax_acc.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
+        ax_acc.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
+        ax_acc.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#888888", linewidth=0.5, zorder=2)
+        ax_acc.add_feature(cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3)
+        ax_acc.add_feature(cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3)
+        ax_acc.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
+
+        mesh_acc = ax_acc.pcolormesh(
+            ds_2026["lon"], ds_2026["lat"], data_inches,
+            transform=ccrs.PlateCarree(), cmap=cmap_acc, norm=norm_acc, shading="auto", zorder=1
+        )
+
+        cbar_acc = plt.colorbar(
+            mesh_acc, ax=ax_acc, orientation="horizontal",
+            pad=0.025, shrink=0.78, aspect=36,
+            extend="max", ticks=bounds_acc_in, spacing="uniform"
+        )
+        cbar_acc.ax.set_xticklabels(tick_labels_acc, rotation=45, ha="right", fontsize=7.5)
+        cbar_acc.set_label("Total Snowfall Accumulation", fontsize=9.5, labelpad=4)
+
+        plt.title(f"{title}\n(Accumulation: Sept 30 – {formatted_date})", fontsize=14, fontweight="bold", pad=12)
+        plt.tight_layout()
+        plt.savefig(out_filename, bbox_inches="tight")
+        plt.close(fig_acc)
+        print(f"Saved map: {out_filename}")
+
+    snow_2026_masked = np.where(snow_2026 >= TRACE_THRESHOLD_INCHES, snow_2026, np.nan)
+    climo_mean_masked = np.where(climo_mean_values >= TRACE_THRESHOLD_INCHES, climo_mean_values, np.nan)
+
+    plot_accumulation_map(
+        data_inches=snow_2026_masked,
+        title="NOHRSC 2026 Season-to-Date Total Snowfall",
+        out_filename="snowfall_2026_season_to_date.png",
+    )
+
+    plot_accumulation_map(
+        data_inches=climo_mean_masked,
+        title=f"NOHRSC {climo_range} Climatological Mean Season-to-Date Snowfall",
+        out_filename="snowfall_climo_mean_2008_2025.png",
+    )
 
     # --- Map 3: Strict Snowfall Records (Highs & Lows compared to 2008–2025) ---
     with warnings.catch_warnings():
