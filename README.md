@@ -134,9 +134,9 @@
     <!-- Page starts directly with the requested Unified Page Heading -->
     <h1>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</h1>
 
-    <!-- MAP 1: 2026 vs Climatological Mean -->
+    <!-- MAP 1: 2026/27 vs Climatological Mean -->
     <div class="map-container">
-        <h2>2026 vs. Climatological Mean (2008/09–2025/26)</h2>
+        <h2>2026/27 vs. Climatological Mean (2008/09–2025/26)</h2>
         <p id="climo-description">This map displays the current season's departure (in inches) from the historical 18-year average.</p>
 
         <div class="selector-box">
@@ -174,8 +174,8 @@
 
     <!-- MAP 2: STRICT SNOWFALL RECORDS MAP -->
     <div class="map-container">
-        <h2>2026 Season-to-Date Strict Snowfall Records</h2>
-        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008–2025 range.</p>
+        <h2>2026/27 Season-to-Date Strict Snowfall Records</h2>
+        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation compared to the 2008/09–2025/26 range.</p>
 
         <div class="selector-box">
             <label for="zoom-records">Regional Zoom: </label>
@@ -201,8 +201,7 @@
 
     <!-- MAP 3: Year-by-Year Comparison -->
     <div class="map-container">
-        <h2>Compare 2026 Snowfall to a Specific Year</h2>
-        <p>Compare the current 2026 season directly with any single individual year.</p>
+        <h2>Compare 2026/27 Snowfall to a Specific Season</h2>
 
         <div class="selector-box">
             <div>
