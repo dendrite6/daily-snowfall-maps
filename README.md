@@ -136,7 +136,7 @@
 
     <!-- MAP 1: 2026 vs Climatological Mean -->
     <div class="map-container">
-        <h2>2026 vs. Climatological Mean (2008–2025)</h2>
+        <h2>2026 vs. Climatological Mean (2008/09–2025/26)</h2>
         <p id="climo-description">This map displays the current season's departure (in inches) from the historical 18-year average.</p>
 
         <div class="selector-box">
