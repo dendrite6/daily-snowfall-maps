@@ -148,7 +148,8 @@
     <h1>CONUS Snowfall Tracker</h1>
 
     <div class="drought-banner" id="drought-banner">
-        Snowfall Drought Update: <span id="record-low-pct">17.2%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: Minneapolis–St. Paul, Pittsburgh, Cleveland, Milwaukee, Buffalo</div>
+        Snowfall Drought Update: <span id="record-low-pct">0.0%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: None
+    </div>
 
     <!-- SECTION 1: 2026/2027 vs Climatological Mean -->
     <div class="map-container">
@@ -191,26 +192,37 @@
         </div>
     </div>
 
-    <!-- SECTION 2: STRICT SNOWFALL RECORDS MAP -->
+    <!-- SECTION 2: SNOWFALL RECORDS & SELECT-STATION FIRST-SNOW TIMING -->
     <div class="map-container">
-        <h2>2026/2027 Season-to-Date Strict Snowfall Records</h2>
-        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/2009–2025/2026 range.</p>
+        <h2>2026/2027 Snowfall Records &amp; Select-Station First-Snow Timing</h2>
+        <p id="records-description">Highlights CONUS grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/2009–2025/2026 range (note: the station first-snow views only include select stations, not all stations or full CONUS coverage).</p>
 
         <div class="selector-box">
-            <label for="zoom-records">Regional Zoom: </label>
-            <select id="zoom-records" onchange="applyZoom('records-img', this.value)">
-                <option value="conus">Continental US (Full)</option>
-                <option value="nw">Northwest</option>
-                <option value="nc">North Central</option>
-                <option value="gl">Great Lakes</option>
-                <option value="ne">Northeast</option>
-                <option value="ma">Mid-Atlantic</option>
-                <option value="se">Southeast</option>
-                <option value="sc">South-Central</option>
-                <option value="c">Central</option>
-                <option value="sw">Southwest</option>
-                <option value="wc">West-Central</option>
-            </select>
+            <div>
+                <label for="records-metric-select">Select map: </label>
+                <select id="records-metric-select" onchange="updateRecordsMap()">
+                    <option value="conus_grid" selected>CONUS Grid Records</option>
+                    <option value="station_measurable">Select Stations Only: Latest Measurable Snow</option>
+                    <option value="station_1inch">Select Stations Only: Latest 1" Snow</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="zoom-records">Regional Zoom: </label>
+                <select id="zoom-records" onchange="applyZoom('records-img', this.value)">
+                    <option value="conus">Continental US (Full)</option>
+                    <option value="nw">Northwest</option>
+                    <option value="nc">North Central</option>
+                    <option value="gl">Great Lakes</option>
+                    <option value="ne">Northeast</option>
+                    <option value="ma">Mid-Atlantic</option>
+                    <option value="se">Southeast</option>
+                    <option value="sc">South-Central</option>
+                    <option value="c">Central</option>
+                    <option value="sw">Southwest</option>
+                    <option value="wc">West-Central</option>
+                </select>
+            </div>
         </div>
 
         <div class="map-viewport">
@@ -308,7 +320,7 @@
     </div>
 
     <div class="footer">
-        <p>Maps automatically generated daily around 16Z from NOAA NOHRSC climate grids.</p>
+        <p>Maps automatically generated daily around 16Z from NOAA NOHRSC climate grids and select RCC ACIS station records.</p>
         <p class="last-updated" id="update-timestamp">Last Updated: Loading...</p>
     </div>
 
@@ -381,6 +393,24 @@
             }
         };
 
+        const recordsMapConfig = {
+            'conus_grid': {
+                src: 'snowfall_historical_records_conus.png',
+                alt: '2026/2027 Strict Snowfall Records',
+                desc: "Highlights CONUS grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/2009–2025/2026 range."
+            },
+            'station_measurable': {
+                src: 'latest_measurable_snow_tracker.png',
+                alt: '2026/2027 Select Stations Only: Latest First Measurable Snow Tracker',
+                desc: "Select stations only (not all stations): tracks chosen ACIS stations for latest first measurable snowfall (>= 0.1\") records, past-record no-snow status, and 7-day record windows."
+            },
+            'station_1inch': {
+                src: 'latest_1inch_snow_tracker.png',
+                alt: '2026/2027 Select Stations Only: Latest First 1-Inch Snow Tracker',
+                desc: "Select stations only (not all stations): tracks chosen ACIS stations for latest first 1-inch (>= 1.0\") snowfall records, past-record no-snow status, and 7-day record windows."
+            }
+        };
+
         const fullSeasonMapConfig = {
             'pct_full_normal': {
                 src: 'snowfall_pct_of_full_season_normal.png',
@@ -411,6 +441,19 @@
             const imgEl = document.getElementById('anomaly-img');
             const descEl = document.getElementById('climo-description');
             const config = climoMapConfig[metric];
+
+            if (config) {
+                imgEl.src = withCacheBust(config.src);
+                imgEl.alt = config.alt;
+                descEl.innerText = config.desc;
+            }
+        }
+
+        function updateRecordsMap() {
+            const metric = document.getElementById('records-metric-select').value;
+            const imgEl = document.getElementById('records-img');
+            const descEl = document.getElementById('records-description');
+            const config = recordsMapConfig[metric];
 
             if (config) {
                 imgEl.src = withCacheBust(config.src);
