@@ -56,10 +56,26 @@
             text-align: center;
             color: #f8fafc;
             margin-top: 20px;
-            margin-bottom: 30px;
+            margin-bottom: 16px;
             font-size: 2.2rem;
             font-weight: 800;
             text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+        .drought-banner {
+            background: linear-gradient(90deg, #991b1b 0%, #dc2626 50%, #991b1b 100%);
+            color: #ffffff;
+            border: 1px solid #fca5a5;
+            border-radius: 6px;
+            padding: 12px 20px;
+            margin: 0 auto 30px auto;
+            max-width: 1000px;
+            text-align: center;
+            font-size: 1.08rem;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            box-shadow: 0 6px 14px rgba(153, 27, 27, 0.45);
+            position: relative;
+            z-index: 1;
         }
         .map-container {
             background-color: #ffffff;
@@ -134,9 +150,14 @@
     <!-- Page starts directly with the requested Unified Page Heading -->
     <h1>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</h1>
 
+    <!-- Red Snowfall Drought Banner (updated automatically by generate_maps.py on cron) -->
+    <div class="drought-banner" id="drought-banner">
+        Snowfall Drought Update: <span id="record-low-pct">0.0%</span> of CONUS with Record Low Snowfall-to-Date
+    </div>
+
     <!-- MAP 1: 2026/27 vs Climatological Mean -->
     <div class="map-container">
-        <h2>2026/27 vs. Climatological Mean-to-Date (2008/09–2025/26)</h2>
+        <h2>2026/27 vs. Climatological Mean (2008/09–2025/26)</h2>
         <p id="climo-description">This map displays current season-to-date snowfall as a percentage of the 2008–2025 average.</p>
 
         <div class="selector-box">
