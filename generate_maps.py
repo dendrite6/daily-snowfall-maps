@@ -227,11 +227,12 @@ if historical_arrays:
     plt.close()
     print("Saved map: snowfall_pct_of_normal_2026.png")
 
-    # Map 2C: Snowfall Percentile
-    valid_mask = ~np.isnan(hist_stack) & ~np.isnan(snow_2026[None, :, :])
+    # Map 2C: Snowfall Percentile (with 25th-75th diagonal hatching)
+    s26 = snow_2026
+    valid_mask = ~np.isnan(hist_stack) & ~np.isnan(s26[None, :, :])
     n_valid = np.sum(valid_mask, axis=0)
-    less_count = np.sum(valid_mask & (hist_stack < snow_2026[None, :, :]), axis=0)
-    equal_count = np.sum(valid_mask & (hist_stack == snow_2026[None, :, :]), axis=0)
+    less_count = np.sum(valid_mask & (hist_stack < s26[None, :, :]), axis=0)
+    equal_count = np.sum(valid_mask & (hist_stack == s26[None, :, :]), axis=0)
 
     with warnings.catch_warnings(), np.errstate(divide="ignore", invalid="ignore"):
         warnings.simplefilter("ignore", category=RuntimeWarning)
@@ -241,25 +242,31 @@ if historical_arrays:
             np.nan,
         )
 
-    active_snow_mask = ~np.isnan(snow_2026) & ((snow_2026 >= 0.1) | (climo_mean_values >= MIN_CLIMO_INCHES))
-    snow_percentile = np.where(active_snow_mask, pctl_values, np.nan)
+    active_snow_mask = ~np.isnan(s26) & ((s26 >= 0.1) | (climo_mean_values >= MIN_CLIMO_INCHES))
+    pctl_masked = np.where(active_snow_mask, pctl_values, np.nan)
+
+    snow_percentile = xr.DataArray(
+        pctl_masked,
+        coords={"lat": ds_2026["lat"], "lon": ds_2026["lon"]},
+        dims=["lat", "lon"],
+    )
 
     bounds_pctl = [0, 1, 10, 25, 75, 90, 99, 100]
-    stepped_pctl_colors = [
-        "#543005",  # 0-1st      (Record Low)
-        "#a6611a",  # 1st-10th   (Near-Record Low)
-        "#dfc27d",  # 10th-25th  (Below Normal)
-        "#ffffff",  # 25th-75th  (Near Normal)
-        "#9ecae1",  # 75th-90th  (Above Normal)
-        "#2171b5",  # 90th-99th  (Near-Record High)
-        "#08306b",  # 99th-100th (Record High)
+    stepped_colors = [
+        "#543005",  # 0-1st (Deepest dark brown)
+        "#a6611a",  # 1st-10th
+        "#dfc27d",  # 10th-25th
+        "#ffffff",  # 25th-75th
+        "#9ecae1",  # 75th-90th
+        "#2171b5",  # 90th-99th
+        "#08306b",  # 99th-100th
     ]
 
-    cmap_pctl = mcolors.ListedColormap(stepped_pctl_colors)
+    cmap_pctl = mcolors.ListedColormap(stepped_colors)
     norm_pctl = mcolors.BoundaryNorm(bounds_pctl, ncolors=cmap_pctl.N, clip=True)
 
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
-    fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=150)
+    fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=300)
     ax.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
 
     ax.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
@@ -270,24 +277,64 @@ if historical_arrays:
     ax.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
 
     mesh_pctl = ax.pcolormesh(
-        ds_2026["lon"], ds_2026["lat"], snow_percentile,
-        transform=ccrs.PlateCarree(), cmap=cmap_pctl, norm=norm_pctl, shading="auto", zorder=1
+        ds_2026["lon"],
+        ds_2026["lat"],
+        snow_percentile,
+        transform=ccrs.PlateCarree(),
+        cmap=cmap_pctl,
+        norm=norm_pctl,
+        shading="auto",
+        zorder=1,
     )
 
+    hatch_mask = np.where((snow_percentile >= 25) & (snow_percentile <= 75), 1, 0)
+    if np.any(hatch_mask):
+        with plt.rc_context({"hatch.linewidth": 0.15}):
+            ax.contourf(
+                ds_2026["lon"],
+                ds_2026["lat"],
+                hatch_mask,
+                levels=[0.5, 1.5],
+                hatches=["///////"],
+                colors="none",
+                transform=ccrs.PlateCarree(),
+                zorder=2,
+            )
+
     cbar_pctl = plt.colorbar(
-        mesh_pctl, ax=ax, orientation="horizontal",
-        pad=0.04, shrink=0.8, ticks=bounds_pctl, spacing="uniform"
+        mesh_pctl,
+        ax=ax,
+        orientation="horizontal",
+        pad=0.04,
+        shrink=0.8,
+        ticks=bounds_pctl,
+        spacing="uniform",
     )
     cbar_pctl.ax.set_xticklabels(["0", "1st", "10th", "25th", "75th", "90th", "99th", "100th"])
+
+    with plt.rc_context({"hatch.linewidth": 0.15}):
+        rect = mpatches.Rectangle(
+            (3.0 / 7.0, 0.0),
+            1.0 / 7.0,
+            1.0,
+            facecolor="none",
+            hatch="///////",
+            edgecolor="#555555",
+            linewidth=0.5,
+            transform=cbar_pctl.ax.transAxes,
+        )
+        cbar_pctl.ax.add_patch(rect)
 
     plt.title(
         f"NOHRSC 2026 Season-to-Date Snowfall Percentile ({climo_range} Baseline)\n"
         f"(Accumulation: Sept 30 – {formatted_date})",
-        fontsize=14, fontweight="bold", pad=12
+        fontsize=14,
+        fontweight="bold",
+        pad=12,
     )
     plt.tight_layout()
     plt.savefig("snowfall_percentile_2026.png", bbox_inches="tight")
-    plt.close()
+    plt.close(fig)
     print("Saved map: snowfall_percentile_2026.png")
 
     # Map 2D & Map 2E: Season-to-Date Total Snowfall (2026) and Climatological Mean (2008–2025)
@@ -392,7 +439,6 @@ if historical_arrays:
     full_season_arrays = []
     full_season_years = []
     for yr in range(START_YEAR, END_YEAR + 1):
-        # End-of-season file runs Sept 30 of yr to June 01 of yr + 1
         end_yr_str = f"{yr + 1}0601"
         filename_full = f"sfav2_CONUS_{yr}093012_to_{end_yr_str}12.nc"
         local_path_full = os.path.join(cache_dir, filename_full)
@@ -416,7 +462,6 @@ if historical_arrays:
             warnings.simplefilter("ignore", category=RuntimeWarning)
             full_climo_mean = np.nanmean(np.stack(full_season_arrays, axis=0), axis=0)
 
-        # Map 2F: Full-Season Climatological Mean (Sept 30 – June 1) — matches accumulation colorbar
         full_climo_masked = np.where(full_climo_mean >= TRACE_THRESHOLD_INCHES, full_climo_mean, np.nan)
         proj_full = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
         fig_full, ax_full = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj_full}, dpi=150)
@@ -452,7 +497,6 @@ if historical_arrays:
         plt.close(fig_full)
         print("Saved map: snowfall_climo_mean_full_season.png")
 
-        # Map 2G: 2026 Season-to-Date as a % of Full-Season Normal — matches right-side vertical inset colorbar
         with warnings.catch_warnings(), np.errstate(divide="ignore", invalid="ignore"):
             warnings.simplefilter("ignore", category=RuntimeWarning)
             pct_of_full_normal = np.where(
@@ -548,8 +592,26 @@ if historical_arrays:
     record_map = np.where((snow_2026 < hist_min) & (hist_max > 0), -1, record_map)
     record_map = np.where(~has_snow_history, np.nan, record_map)
 
+    # --- Areal Footprint Calculations ---
+    valid_land_mask = ~np.isnan(record_map)
+    total_land_cells = np.sum(valid_land_mask)
+
+    if total_land_cells > 0:
+        record_low_count = np.sum(record_map == -1)
+        record_high_count = np.sum(record_map == 1)
+
+        pct_record_low = (record_low_count / total_land_cells) * 100.0
+        pct_record_high = (record_high_count / total_land_cells) * 100.0
+    else:
+        pct_record_low = 0.0
+        pct_record_high = 0.0
+
+    print("Areal Footprint Results:")
+    print(f"  Record Low: {pct_record_low:.2f}% of CONUS")
+    print(f"  Record High: {pct_record_high:.2f}% of CONUS")
+
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
-    fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=150)
+    fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=300)
     ax.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
 
     ax.add_feature(cfeature.LAND, facecolor="#f5f5f5", zorder=0)
@@ -583,13 +645,19 @@ if historical_arrays:
             colors=["#006400"], linewidths=1.2, transform=ccrs.PlateCarree(), zorder=2
         )
 
-    red_patch = mpatches.Patch(facecolor="#FF0055", edgecolor="#8B0000", linewidth=1.5, label="Record Low")
-    green_patch = mpatches.Patch(facecolor="#00FF66", edgecolor="#006400", linewidth=1.5, label="Record High")
+    red_patch = mpatches.Patch(
+        facecolor="#FF0055", edgecolor="#8B0000", linewidth=1.5,
+        label=f"Record Low ({pct_record_low:.1f}% of CONUS)"
+    )
+    green_patch = mpatches.Patch(
+        facecolor="#00FF66", edgecolor="#006400", linewidth=1.5,
+        label=f"Record High ({pct_record_high:.1f}% of CONUS)"
+    )
 
     legend = ax.legend(
         handles=[red_patch, green_patch],
         loc="lower right",
-        fontsize=20,
+        fontsize=16,
         handlelength=2.0,
         handleheight=1.5,
         frameon=True,
@@ -608,7 +676,7 @@ if historical_arrays:
 
     plt.tight_layout()
     plt.savefig("snowfall_historical_records_conus.png", bbox_inches="tight")
-    plt.close()
+    plt.close(fig)
     print("Saved map: snowfall_historical_records_conus.png")
 
 # --- Chart 4: CONUS Full-Season Cumulative Snowfall Volume Tracker ---
