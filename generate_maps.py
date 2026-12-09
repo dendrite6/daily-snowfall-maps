@@ -30,7 +30,6 @@ SEASON_END_MD = (6, 1)
 MEASURABLE_THRESHOLD = 0.1
 ONE_INCH_THRESHOLD = 1.0
 NEAR_RECORD_DAYS = 7
-START_SEASON_YEAR = 1950
 CURRENT_SEASON_YEAR = 2026
 
 # Major CONUS metropolitan areas ordered by population (highest first): (Name, lat, lon)
@@ -80,38 +79,82 @@ MAJOR_CONUS_METROS = [
     ("Boise", 43.6150, -116.2023),
 ]
 
-# --- Target Weather Stations (ACIS) ---
+# --- Target Weather Stations (ACIS): Expanded Central & Eastern U.S. + Select Western ---
 STATIONS = {
+    # --- Minnesota ---
     "Minneapolis-St Paul, MN": ("KMSP", 44.8831, -93.2289),
     "Duluth, MN": ("KDLH", 46.8369, -92.1833),
     "Rochester, MN": ("KRST", 43.9083, -92.5000),
     "St. Cloud, MN": ("KSTC", 45.5464, -94.0597),
     "International Falls, MN": ("KINL", 48.5661, -93.4031),
+    "Bemidji, MN": ("KBJI", 47.5094, -94.9336),
+    "Mankato, MN": ("KMKT", 44.2214, -93.9192),
+
+    # --- Iowa ---
     "Des Moines, IA": ("KDSM", 41.5339, -93.6531),
     "Cedar Rapids, IA": ("KCID", 41.8847, -91.7108),
     "Davenport, IA": ("KDVN", 41.6108, -90.5881),
     "Sioux City, IA": ("KSUX", 42.4025, -96.3844),
     "Waterloo, IA": ("KALO", 42.5572, -92.4003),
+    "Mason City, IA": ("KMCW", 43.1578, -93.3311),
+    "Ottumwa, IA": ("KOTM", 41.1067, -92.4478),
+
+    # --- North Dakota ---
     "Fargo, ND": ("KFAR", 46.9253, -96.8150),
     "Bismarck, ND": ("KBIS", 46.7825, -100.7572),
     "Grand Forks, ND": ("KGFK", 47.9492, -97.1761),
     "Minot, ND": ("KMOT", 48.2594, -101.2803),
+    "Williston, ND": ("KISN", 48.1778, -103.6422),
+    "Jamestown, ND": ("KJMS", 46.9297, -98.6783),
+
+    # --- South Dakota ---
     "Sioux Falls, SD": ("KFSD", 43.5778, -96.7519),
     "Rapid City, SD": ("KRAP", 44.0453, -103.0572),
     "Aberdeen, SD": ("KABR", 45.4492, -98.4217),
+    "Huron, SD": ("KHON", 44.3853, -98.2286),
+    "Pierre, SD": ("KPIR", 44.3825, -100.2861),
+
+    # --- Nebraska ---
     "Omaha, NE": ("KOMA", 41.3103, -95.8992),
     "Lincoln, NE": ("KLNK", 40.8508, -96.7592),
     "Grand Island, NE": ("KGRI", 40.9675, -98.3086),
     "North Platte, NE": ("KLBF", 41.1261, -100.6836),
+    "Norfolk, NE": ("KOFK", 41.9856, -97.4353),
+    "Scottsbluff, NE": ("KBFF", 41.8742, -103.5956),
+
+    # --- Kansas ---
+    "Wichita, KS": ("KICT", 37.6475, -97.4300),
+    "Topeka, KS": ("KTOP", 39.0725, -95.6261),
+    "Dodge City, KS": ("KDDC", 37.7633, -99.9656),
+    "Goodland, KS": ("KGLD", 39.3672, -101.6936),
+    "Salina, KS": ("KSLN", 38.7908, -97.6522),
+
+    # --- Missouri ---
+    "St. Louis, MO": ("KSTL", 38.7525, -90.3736),
+    "Kansas City, MO": ("KMCI", 39.2975, -94.7308),
+    "Springfield, MO": ("KSGF", 37.2397, -93.3897),
+    "Columbia, MO": ("KCOU", 38.8181, -92.2197),
+    "Joplin, MO": ("KJLN", 37.1517, -94.4992),
+
+    # --- Illinois ---
     "Chicago, IL": ("KORD", 41.9742, -87.9073),
+    "Chicago Midway, IL": ("KMDW", 41.7861, -87.7522),
     "Peoria, IL": ("KPIA", 40.6675, -89.6839),
     "Rockford, IL": ("KRFD", 42.1953, -89.0972),
     "Springfield, IL": ("KSPI", 39.8442, -89.6778),
+    "Champaign-Urbana, IL": ("KCMI", 40.0392, -88.2781),
+    "Quincy, IL": ("KUIN", 39.9428, -91.1947),
+
+    # --- Wisconsin ---
     "Milwaukee, WI": ("KMKE", 42.9467, -87.8969),
     "Madison, WI": ("KMSN", 43.1406, -89.3450),
     "Green Bay, WI": ("KGRB", 44.4850, -88.1294),
     "La Crosse, WI": ("KLSE", 43.8794, -91.2561),
     "Wausau, WI": ("KAUW", 44.9261, -89.6269),
+    "Eau Claire, WI": ("KEAU", 44.8658, -91.4842),
+    "Rhinelander, WI": ("KRHI", 45.6311, -89.4675),
+
+    # --- Michigan ---
     "Detroit, MI": ("KDTW", 42.2078, -83.3561),
     "Grand Rapids, MI": ("KGRR", 42.8808, -85.5228),
     "Flint, MI": ("KFNT", 42.9656, -83.7436),
@@ -119,10 +162,18 @@ STATIONS = {
     "Marquette, MI": ("KSAW", 46.3536, -87.3953),
     "Sault Ste. Marie, MI": ("KCIU", 46.2508, -84.4725),
     "Traverse City, MI": ("KTVC", 44.7414, -85.5822),
+    "Muskegon, MI": ("KMKG", 43.1694, -86.2383),
+    "Alpena, MI": ("KAPN", 45.0781, -83.5603),
+
+    # --- Indiana ---
     "Indianapolis, IN": ("KIND", 39.7072, -86.2803),
     "Fort Wayne, IN": ("KFWA", 40.9689, -85.1856),
     "South Bend, IN": ("KSBN", 41.7089, -86.3172),
     "Evansville, IN": ("KEVV", 38.0369, -87.5322),
+    "Terre Haute, IN": ("KHUF", 39.4514, -87.3075),
+    "Lafayette, IN": ("KLAF", 40.4122, -86.9369),
+
+    # --- Ohio ---
     "Cleveland, OH": ("KCLE", 41.4050, -81.8528),
     "Columbus, OH": ("KCMH", 39.9914, -82.8808),
     "Cincinnati, OH": ("KCVG", 39.0489, -84.6678),
@@ -130,35 +181,167 @@ STATIONS = {
     "Toledo, OH": ("KTOL", 41.5886, -83.8078),
     "Akron-Canton, OH": ("KCAK", 40.9161, -81.4422),
     "Youngstown, OH": ("KYNG", 41.2608, -80.6764),
+    "Mansfield, OH": ("KMFD", 40.8214, -82.5167),
+
+    # --- Kentucky ---
+    "Louisville, KY": ("KSDF", 38.1811, -85.7392),
+    "Lexington, KY": ("KLEX", 38.0408, -84.6058),
+    "Bowling Green, KY": ("KBWG", 36.9642, -86.4197),
+    "Paducah, KY": ("KPAH", 37.0608, -88.7739),
+    "Jackson, KY": ("KJKL", 37.5914, -83.3144),
+
+    # --- Tennessee ---
+    "Nashville, TN": ("KBNA", 36.1189, -86.6892),
+    "Memphis, TN": ("KMEM", 35.0564, -89.9864),
+    "Knoxville, TN": ("KTYS", 35.8111, -83.9942),
+    "Chattanooga, TN": ("KCHA", 35.0353, -85.2039),
+    "Tri-Cities, TN": ("KTRI", 36.4753, -82.4075),
+
+    # --- Arkansas ---
+    "Little Rock, AR": ("KLIT", 34.7269, -92.2397),
+    "Fort Smith, AR": ("KFSM", 35.3333, -94.3619),
+    "Fayetteville, AR": ("KXNA", 36.2819, -94.3069),
+    "Jonesboro, AR": ("KJBR", 35.8317, -90.6464),
+
+    # --- Louisiana ---
+    "New Orleans, LA": ("KMSY", 29.9933, -90.2589),
+    "Shreveport, LA": ("KSHV", 32.4464, -93.8256),
+    "Baton Rouge, LA": ("KBTR", 30.5328, -91.1506),
+    "Lake Charles, LA": ("KLCH", 30.1261, -93.2233),
+    "Monroe, LA": ("KMLU", 32.5108, -92.0375),
+
+    # --- Mississippi ---
+    "Jackson, MS": ("KJAN", 32.3208, -90.0800),
+    "Tupelo, MS": ("KTUP", 34.2681, -88.7697),
+    "Meridian, MS": ("KMEI", 32.3325, -88.7453),
+    "Hattiesburg-Laurel, MS": ("KPIBF", 31.4672, -89.3372),
+    "Greenville, MS": ("KGLH", 33.4828, -90.9856),
+
+    # --- Alabama ---
+    "Birmingham, AL": ("KBHM", 33.5656, -86.7503),
+    "Huntsville, AL": ("KHSV", 34.6372, -86.7861),
+    "Mobile, AL": ("KMOB", 30.6914, -88.2428),
+    "Montgomery, AL": ("KMGM", 32.3006, -86.3944),
+    "Dothan, AL": ("KDHN", 31.3214, -85.4497),
+
+    # --- Georgia ---
+    "Atlanta, GA": ("KATL", 33.6300, -84.4419),
+    "Savannah, GA": ("KSAV", 32.1303, -81.2019),
+    "Augusta, GA": ("KAGS", 33.3692, -81.9644),
+    "Macon, GA": ("KMCN", 32.6928, -83.6492),
+    "Columbus, GA": ("KCSG", 32.5164, -84.9389),
+
+    # --- Florida ---
+    "Miami, FL": ("KMIA", 25.7881, -80.3169),
+    "Jacksonville, FL": ("KJAX", 30.4942, -81.6878),
+    "Tallahassee, FL": ("KTLH", 30.3964, -84.3503),
+    "Pensacola, FL": ("KPNS", 30.4733, -87.1867),
+    "Tampa, FL": ("KTPA", 27.9756, -82.5333),
+    "Orlando, FL": ("KMCO", 28.4294, -81.3089),
+
+    # --- South Carolina ---
+    "Columbia, SC": ("KCAE", 33.9419, -81.1181),
+    "Charleston, SC": ("KCHS", 32.8986, -80.0403),
+    "Greenville-Spartanburg, SC": ("KGSP", 34.8956, -82.2189),
+    "Myrtle Beach, SC": ("KMYR", 33.6797, -78.9283),
+    "Florence, SC": ("KFLO", 34.1933, -79.7239),
+
+    # --- North Carolina ---
+    "Charlotte, NC": ("KCLT", 35.2225, -80.9544),
+    "Raleigh-Durham, NC": ("KRDU", 35.8922, -78.7819),
+    "Greensboro, NC": ("KGSO", 36.0978, -79.9372),
+    "Asheville, NC": ("KAVL", 35.4361, -82.5417),
+    "Wilmington, NC": ("KILM", 34.2706, -77.9025),
+    "Hatteras, NC": ("KHSE", 35.2650, -75.5478),
+
+    # --- Virginia ---
+    "Richmond, VA": ("KRIC", 37.5052, -77.3197),
+    "Washington Dulles, VA": ("KIAD", 38.9444, -77.4558),
+    "Norfolk, VA": ("KORF", 36.9033, -76.1922),
+    "Roanoke, VA": ("KROA", 37.3256, -79.9753),
+    "Lynchburg, VA": ("KLYH", 37.3267, -79.2067),
+    "Charlottesville, VA": ("KCHO", 38.1386, -78.4528),
+
+    # --- West Virginia ---
+    "Charleston, WV": ("KCRW", 38.3731, -81.5936),
+    "Huntington, WV": ("KHTS", 38.3667, -82.5583),
+    "Beckley, WV": ("KBKW", 37.7872, -81.1242),
+    "Elkins, WV": ("KEKN", 38.8894, -79.8572),
+    "Parkersburg, WV": ("KPKB", 39.3450, -81.4392),
+
+    # --- Maryland & D.C. ---
+    "Baltimore, MD": ("KBWI", 39.1754, -76.6683),
+    "Washington, DC": ("KDCA", 38.8472, -77.0344),
+    "Salisbury, MD": ("KSBY", 38.3406, -75.5103),
+    "Hagerstown, MD": ("KHGR", 39.7078, -77.7294),
+
+    # --- Delaware ---
+    "Wilmington, DE": ("KILG", 39.6744, -75.6056),
+    "Georgetown, DE": ("KGED", 38.6892, -75.3589),
+
+    # --- Pennsylvania ---
+    "Pittsburgh, PA": ("KPIT", 40.4847, -80.2144),
+    "Philadelphia, PA": ("KPHL", 39.8733, -75.2267),
+    "Harrisburg, PA": ("KMDT", 40.2172, -76.7633),
+    "Erie, PA": ("KERI", 42.0822, -80.1739),
+    "Allentown, PA": ("KABE", 40.6522, -75.4408),
+    "Scranton/Wilkes-Barre, PA": ("KAVP", 41.3383, -75.7233),
+    "Williamsport, PA": ("KIPT", 41.2419, -76.9211),
+
+    # --- New Jersey ---
+    "Newark, NJ": ("KEWR", 40.6895, -74.1745),
+    "Atlantic City, NJ": ("KACY", 39.4489, -74.5761),
+    "Trenton, NJ": ("KTTN", 40.2767, -74.8136),
+    "Millville, NJ": ("KMIV", 39.3667, -75.0722),
+
+    # --- New York ---
     "New York Central Park, NY": ("KNYC", 40.7789, -73.9692),
+    "JFK Airport, NY": ("KJFK", 40.6413, -73.7781),
     "Buffalo, NY": ("KBUF", 42.9408, -78.7322),
     "Albany, NY": ("KALB", 42.7483, -73.8017),
     "Rochester, NY": ("KROC", 43.1189, -77.6725),
     "Syracuse, NY": ("KSYR", 43.1111, -76.1064),
     "Binghamton, NY": ("KBGM", 42.2086, -75.9797),
+    "Watertown, NY": ("KART", 43.9919, -76.0217),
+    "Plattsburgh, NY": ("KPBG", 44.6508, -73.4681),
+
+    # --- Connecticut ---
+    "Hartford, CT": ("KBDL", 41.9381, -72.6825),
+    "Bridgeport, CT": ("KBDR", 41.1583, -73.1289),
+    "New Haven, CT": ("KHVN", 41.2639, -72.8869),
+    "Groton-New London, CT": ("KGON", 41.3300, -72.0450),
+
+    # --- Rhode Island ---
+    "Providence, RI": ("KPVD", 41.7222, -71.4283),
+    "Newport/Middletown, RI": ("KUUU", 41.5322, -71.2814),
+
+    # --- Massachusetts ---
+    "Boston, MA": ("KBOS", 42.3606, -71.0097),
+    "Worcester, MA": ("KORH", 42.2706, -71.8731),
+    "Springfield/Chicopee, MA": ("KCEF", 42.1967, -72.5469),
+    "Hyannis, MA": ("KHYA", 41.6692, -70.2803),
+    "Pittsfield, MA": ("KPSF", 42.4272, -73.2892),
+
+    # --- Vermont ---
     "Burlington, VT": ("KBTV", 44.4681, -73.1503),
     "Montpelier, VT": ("KMPV", 44.2036, -72.5622),
+    "Rutland, VT": ("KRUT", 43.5294, -72.9494),
+    "St. Johnsbury, VT": ("K1V4", 44.4219, -72.0189),
+
+    # --- New Hampshire ---
+    "Concord, NH": ("KCON", 43.2053, -71.5022),
+    "Manchester, NH": ("KMHT", 42.9344, -71.4383),
+    "Lebanon/Hanover, NH": ("KLEB", 43.6261, -72.3042),
+    "Whitefield/Mount Washington area, NH": ("KHIE", 44.3675, -71.5447),
+
+    # --- Maine ---
     "Portland, ME": ("KPWM", 43.6456, -70.3086),
     "Caribou, ME": ("KCAR", 46.8689, -68.0175),
     "Bangor, ME": ("KBGR", 44.8075, -68.8281),
-    "Concord, NH": ("KCON", 43.2053, -71.5022),
-    "Manchester, NH": ("KMHT", 42.9344, -71.4383),
-    "Boston, MA": ("KBOS", 42.3606, -71.0097),
-    "Worcester, MA": ("KORH", 42.2706, -71.8731),
-    "Springfield, MA": ("KCEF", 42.1967, -72.5469),
-    "Providence, RI": ("KPVD", 41.7222, -71.4283),
-    "Hartford, CT": ("KBDL", 41.9381, -72.6825),
-    "Bridgeport, CT": ("KBDR", 41.1583, -73.1289),
-    "Newark, NJ": ("KEWR", 40.6895, -74.1745),
-    "Atlantic City, NJ": ("KACY", 39.4489, -74.5761),
-    "Pittsburgh, PA": ("KPIT", 40.4847, -80.2144),
-    "Philadelphia, PA": ("KPHL", 39.8733, -75.2267),
-    "Harrisburg, PA": ("KMDT", 40.2172, -76.7633),
-    "Erie, PA": ("KERI", 42.0822, -80.1739),
-    "Baltimore, MD": ("KBWI", 39.1754, -76.6683),
-    "Richmond, VA": ("KRIC", 37.5052, -77.3197),
-    "Washington Dulles, VA": ("KIAD", 38.9444, -77.4558),
-    "Charleston, WV": ("KCRW", 38.3731, -81.5936),
+    "Augusta, ME": ("KAUG", 44.3206, -69.7972),
+    "Houlton, ME": ("KHUL", 46.1231, -67.7922),
+
+    # --- Select Western Stations ---
     "Denver, CO": ("KDEN", 39.8561, -104.6737),
     "Salt Lake City, UT": ("KSLC", 40.7783, -111.9694),
     "Cheyenne, WY": ("KCYS", 41.1525, -104.8064),
@@ -946,7 +1129,7 @@ def season_day_order_from_mmdd(mm_dd: str) -> int:
     return (dt - season_origin).days
 
 
-def fetch_daily_snow(sid: str, start_date: str = "1950-07-01", end_date: str | None = None):
+def fetch_daily_snow(sid: str, start_date: str = "1900-07-01", end_date: str | None = None):
     if end_date is None:
         end_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     payload = {
@@ -960,55 +1143,120 @@ def fetch_daily_snow(sid: str, start_date: str = "1950-07-01", end_date: str | N
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with urllib.request.urlopen(req, timeout=25) as resp:
         return json.loads(resp.read().decode("utf-8")).get("data", [])
 
 
-def find_first_snow_by_season(rows: list, threshold_inches: float) -> dict:
+def get_station_benchmark_start_season(
+    rows: list, bump_if_mid_season: bool = True
+) -> tuple[int | None, str | None, int | None]:
+    valid_dates = []
+    for item in rows:
+        if not item or len(item) < 2:
+            continue
+        date_str, val = item[0], item[1]
+        if val in ("M", "S", "A", None, ""):
+            continue
+        try:
+            valid_dates.append(datetime.strptime(date_str, "%Y-%m-%d"))
+        except ValueError:
+            continue
+
+    if not valid_dates:
+        return None, None, None
+
+    first_dt = min(valid_dates)
+    initial_season_start = first_dt.year if first_dt.month >= 7 else first_dt.year - 1
+
+    if bump_if_mid_season and (first_dt.month >= 11 or first_dt.month <= 6):
+        bench_start = initial_season_start + 1
+    else:
+        bench_start = initial_season_start
+
+    return bench_start, first_dt.strftime("%Y-%m-%d"), initial_season_start
+
+
+def find_first_snow_by_season(
+    rows: list,
+    threshold_inches: float,
+    min_season_start: int | None = None,
+) -> dict:
     by_season = {}
-    for date_str, val in rows:
+    for item in rows:
+        if not item or len(item) < 2:
+            continue
+        date_str, val = item[0], item[1]
         if val == "T":
             snow_in = 0.001
-        elif val in ("M", "S", "A"):
+        elif val in ("M", "S", "A", None, ""):
             continue
         else:
             try:
                 snow_in = float(val)
             except (TypeError, ValueError):
                 continue
+
         if snow_in < threshold_inches:
             continue
 
         dt = datetime.strptime(date_str, "%Y-%m-%d")
         season_start = dt.year if dt.month >= 7 else dt.year - 1
-        order = season_day_order_from_date(dt)
+        if min_season_start is not None and season_start < min_season_start:
+            continue
 
+        order = season_day_order_from_date(dt)
         if season_start not in by_season or order < by_season[season_start][0]:
             by_season[season_start] = (order, date_str, snow_in)
     return by_season
 
 
-def classify_station_status(by_season: dict, today_order: int, window_days: int = NEAR_RECORD_DAYS) -> tuple | None:
-    hist_orders = [v[0] for k, v in by_season.items() if START_SEASON_YEAR <= k < CURRENT_SEASON_YEAR]
+def classify_station_status(
+    by_season: dict,
+    benchmark_start_season: int | None,
+    today_order: int,
+    current_season_year: int = CURRENT_SEASON_YEAR,
+    window_days: int = NEAR_RECORD_DAYS,
+) -> tuple | None:
+    if benchmark_start_season is None:
+        return None
+
+    hist_orders = [
+        v[0] for k, v in by_season.items()
+        if benchmark_start_season <= k < current_season_year
+    ]
     if not hist_orders:
         return None
 
     max_hist_order = max(hist_orders)
-    curr_entry = by_season.get(CURRENT_SEASON_YEAR)
+    curr_entry = by_season.get(current_season_year)
+    bench_label = f"{benchmark_start_season}/{benchmark_start_season + 1}"
 
     if curr_entry is not None:
         if curr_entry[0] > max_hist_order:
-            return ("BROKEN", f"First snow on {curr_entry[1]} ({curr_entry[2]}\") - BROKE RECORD")
+            return (
+                "BROKEN",
+                f"First snow on {curr_entry[1]} ({curr_entry[2]}\") - BROKE RECORD (bench {bench_label})",
+            )
         days_before = max_hist_order - curr_entry[0]
         if 0 <= days_before <= window_days:
-            return ("PREV_WITHIN_7D", f"First snow on {curr_entry[1]} ({days_before}d before record)")
+            return (
+                "PREV_WITHIN_7D",
+                f"First snow on {curr_entry[1]} ({days_before}d before {bench_label} record)",
+            )
         return None
 
     if today_order > max_hist_order:
-        return ("PAST_RECORD_NO_SNOW", f"Past historical latest ({max_hist_order} days) with NO snow yet!")
+        return (
+            "PAST_RECORD_NO_SNOW",
+            f"Past {bench_label} historical latest (ord {max_hist_order} vs today {today_order}) with NO snow yet!",
+        )
+
     days_until = max_hist_order - today_order
     if 0 <= days_until <= window_days:
-        return ("ENTERING_7D", f"No snow yet ({days_until}d until latest historical record)")
+        return (
+            "ENTERING_7D",
+            f"No snow yet ({days_until}d until {bench_label} historical latest record)",
+        )
     return None
 
 
@@ -1078,13 +1326,13 @@ def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: 
         facecolor="white",
         edgecolor="#cbd5e1",
         framealpha=0.95,
-        title=f"{threshold_label} First Snow Tracking",
+        title=f"Select Stations — {threshold_label} First Snow",
         title_fontsize=10,
     )
 
     ax.text(
         0.98, 0.02,
-        "Data Source: Applied Climate Information System (ACIS) API",
+        "Data Source: RCC ACIS API | Dynamic Jul 1 POR Benchmark",
         transform=ax.transAxes,
         fontsize=8,
         fontstyle="italic",
@@ -1095,8 +1343,8 @@ def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: 
     )
 
     plt.title(
-        f"Latest First {threshold_label} Snowfall Tracker: Records & Windows ({format_season(CURRENT_SEASON_YEAR)})\n"
-        f"(As of {datetime.now(timezone.utc).strftime('%b %d, %Y')})",
+        f"Select Stations — Latest First {threshold_label} Snowfall Tracker ({format_season(CURRENT_SEASON_YEAR)})\n"
+        f"(Dynamic Jul 1 POR Benchmark | As of {datetime.now(timezone.utc).strftime('%b %d, %Y')})",
         fontsize=12.5,
         fontweight="bold",
         pad=12,
@@ -1119,18 +1367,28 @@ def run_acis_station_trackers():
         try:
             rows = fetch_daily_snow(sid)
         except Exception as exc:
-            print(f"Error fetching {city_label}: {exc}")
+            print(f"Error fetching {city_label} ({sid}): {exc}")
             continue
 
-        meas_seasons = find_first_snow_by_season(rows, MEASURABLE_THRESHOLD)
-        one_in_seasons = find_first_snow_by_season(rows, ONE_INCH_THRESHOLD)
+        benchmark_start, _, _ = get_station_benchmark_start_season(rows, bump_if_mid_season=True)
+        if benchmark_start is None:
+            continue
 
-        meas_status = classify_station_status(meas_seasons, today_order, NEAR_RECORD_DAYS)
-        one_in_status = classify_station_status(one_in_seasons, today_order, NEAR_RECORD_DAYS)
+        meas_seasons = find_first_snow_by_season(
+            rows, MEASURABLE_THRESHOLD, min_season_start=benchmark_start
+        )
+        one_in_seasons = find_first_snow_by_season(
+            rows, ONE_INCH_THRESHOLD, min_season_start=benchmark_start
+        )
+
+        meas_status = classify_station_status(meas_seasons, benchmark_start, today_order)
+        one_in_status = classify_station_status(one_in_seasons, benchmark_start, today_order)
 
         if meas_status:
+            print(f"[Measurable | Bench Jul 1, {benchmark_start}] {city_label}: {meas_status[1]}")
             meas_points.append({"city": city_label, "lat": lat, "lon": lon, "status": meas_status[0]})
         if one_in_status:
+            print(f'[1-Inch | Bench Jul 1, {benchmark_start}] {city_label}: {one_in_status[1]}')
             one_in_points.append({"city": city_label, "lat": lat, "lon": lon, "status": one_in_status[0]})
 
     plot_snowfall_records_map(
