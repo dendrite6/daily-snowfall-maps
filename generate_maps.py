@@ -27,6 +27,53 @@ M_TO_INCHES = 39.3701
 MIN_CLIMO_INCHES = 0.5         # Mask out trace-snow regions on % and percentile maps
 TRACE_THRESHOLD_INCHES = 0.01  # Below this is unshaded (NaN) on total accumulation maps
 
+# Major CONUS metropolitan areas ordered by population (highest first): (Name, lat, lon)
+MAJOR_CONUS_METROS = [
+    ("New York", 40.7128, -74.0060),
+    ("Los Angeles", 34.0522, -118.2437),
+    ("Chicago", 41.8781, -87.6298),
+    ("Dallas–Fort Worth", 32.7767, -96.7970),
+    ("Houston", 29.7604, -95.3698),
+    ("Washington, D.C.", 38.9072, -77.0369),
+    ("Philadelphia", 39.9526, -75.1652),
+    ("Miami", 25.7617, -80.1918),
+    ("Atlanta", 33.7490, -84.3880),
+    ("Boston", 42.3601, -71.0589),
+    ("Phoenix", 33.4484, -112.0740),
+    ("San Francisco", 37.7749, -122.4194),
+    ("Riverside–San Bernardino", 33.9806, -117.3755),
+    ("Detroit", 42.3314, -83.0458),
+    ("Seattle", 47.6062, -122.3321),
+    ("Minneapolis–St. Paul", 44.9778, -93.2650),
+    ("San Diego", 32.7157, -117.1611),
+    ("Tampa", 27.9506, -82.4572),
+    ("Denver", 39.7392, -104.9903),
+    ("Baltimore", 39.2904, -76.6122),
+    ("St. Louis", 38.6270, -90.1994),
+    ("Orlando", 28.5383, -81.3792),
+    ("Charlotte", 35.2271, -80.8431),
+    ("San Antonio", 29.4241, -98.4936),
+    ("Portland", 45.5152, -122.6784),
+    ("Sacramento", 38.5816, -121.4944),
+    ("Pittsburgh", 40.4406, -79.9959),
+    ("Las Vegas", 36.1699, -115.1398),
+    ("Cincinnati", 39.1031, -84.5120),
+    ("Kansas City", 39.0997, -94.5786),
+    ("Columbus", 39.9612, -82.9988),
+    ("Indianapolis", 39.7684, -86.1581),
+    ("Cleveland", 41.4993, -81.6944),
+    ("Nashville", 36.1627, -86.7816),
+    ("Salt Lake City", 40.7608, -111.8910),
+    ("Milwaukee", 43.0389, -87.9065),
+    ("Raleigh", 35.7796, -78.6382),
+    ("Buffalo", 42.8864, -78.8784),
+    ("Hartford", 41.7658, -72.6734),
+    ("Rochester", 43.1566, -77.6088),
+    ("Omaha", 41.2565, -95.9345),
+    ("Grand Rapids", 42.9634, -85.6681),
+    ("Boise", 43.6150, -116.2023),
+]
+
 base_url = "https://www.nohrsc.noaa.gov/snowfall_v2/data"
 cache_dir = "nohrsc_cache"
 os.makedirs(cache_dir, exist_ok=True)
@@ -45,6 +92,46 @@ def fetch_nohrsc_season(year: int, month_day_str: str, month_str: str) -> str | 
             print(f"Skipping {year} or data not ready (HTTP {e.code}): {url}")
             return None
     return local_path
+
+
+def find_record_low_metros(
+    lats: np.ndarray,
+    lons: np.ndarray,
+    rec_map: np.ndarray,
+    metros: list[tuple[str, float, float]],
+    radius_deg: float = 0.25,
+    top_n: int = 5,
+) -> list[str]:
+    """Returns top N most populated metros whose nearby grid cells are in record low (-1)."""
+    lat_1d = np.asarray(lats).squeeze()
+    lon_1d = np.asarray(lons).squeeze()
+
+    if lat_1d.ndim == 1 and lon_1d.ndim == 1:
+        lon_grid, lat_grid = np.meshgrid(lon_1d, lat_1d)
+    else:
+        lat_grid, lon_grid = np.asarray(lats), np.asarray(lons)
+
+    matched_metros: list[str] = []
+    for city_name, c_lat, c_lon in metros:
+        # Preserve input list order (population order)
+        dist_sq = (lat_grid - c_lat) ** 2 + (lon_grid - c_lon) ** 2
+        near_mask = dist_sq <= (radius_deg ** 2)
+        if not np.any(near_mask):
+            # Fallback to nearest single grid cell
+            idx = np.unravel_index(np.argmin(dist_sq), dist_sq.shape)
+            val = rec_map[idx]
+            if not np.isnan(val) and val == -1:
+                matched_metros.append(city_name)
+        else:
+            near_vals = rec_map[near_mask]
+            valid_near = near_vals[~np.isnan(near_vals)]
+            if valid_near.size > 0 and np.mean(valid_near == -1) >= 0.5:
+                matched_metros.append(city_name)
+
+        if len(matched_metros) >= top_n:
+            break
+
+    return matched_metros
 
 
 # 1. Download Current Year Data (with fallback)
@@ -593,7 +680,7 @@ if historical_arrays:
     record_map = np.where((snow_2026 < hist_min) & (hist_max > 0), -1, record_map)
     record_map = np.where(~has_snow_history, np.nan, record_map)
 
-    # --- Areal Footprint Calculations ---
+    # --- Areal Footprint & Major Metro Calculations ---
     valid_land_mask = ~np.isnan(record_map)
     total_land_cells = np.sum(valid_land_mask)
 
@@ -607,24 +694,40 @@ if historical_arrays:
         pct_record_low = 0.0
         pct_record_high = 0.0
 
+    top_5_low_metros = find_record_low_metros(
+        ds_2026["lat"].values,
+        ds_2026["lon"].values,
+        record_map,
+        MAJOR_CONUS_METROS,
+        radius_deg=0.25,
+        top_n=5,
+    )
+
     print("Areal Footprint Results:")
     print(f"  Record Low: {pct_record_low:.2f}% of CONUS")
     print(f"  Record High: {pct_record_high:.2f}% of CONUS")
+    print(f"  Top 5 Populated Metros in Record Low: {top_5_low_metros}")
 
     formatted_low_pct = f"{pct_record_low:.1f}%"
+    metro_suffix = (
+        f" — Top metro areas in record low: {', '.join(top_5_low_metros)}"
+        if top_5_low_metros
+        else " — No major metro areas currently in record low"
+    )
+
     for html_file in ("README.md", "index.html"):
         if os.path.exists(html_file):
             with open(html_file, "r", encoding="utf-8") as f:
                 content = f.read()
             updated_content, count = re.subn(
-                r'(<span id="record-low-pct">)[^<]*(</span>)',
-                rf'\g<1>{formatted_low_pct}\g<2>',
+                r'(<span id="record-low-pct">)[^<]*(</span>)(?:[^<]*)',
+                rf'\g<1>{formatted_low_pct}\g<2> of CONUS with Record Low Snowfall-to-Date{metro_suffix}',
                 content,
             )
             if count > 0 and updated_content != content:
                 with open(html_file, "w", encoding="utf-8") as f:
                     f.write(updated_content)
-                print(f"Updated {html_file} drought banner with {formatted_low_pct}")
+                print(f"Updated {html_file} drought banner with {formatted_low_pct} and top metros")
 
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=300)
