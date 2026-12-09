@@ -136,7 +136,7 @@
 
     <!-- MAP 1: 2026/27 vs Climatological Mean -->
     <div class="map-container">
-        <h2>2026/27 vs. Climatological Mean (2008/09–2025/26)</h2>
+        <h2>2026/27 vs. Climatological Mean-to-Date (2008/09–2025/26)</h2>
         <p id="climo-description">This map displays current season-to-date snowfall as a percentage of the 2008–2025 average.</p>
 
         <div class="selector-box">
@@ -172,6 +172,43 @@
 
         <div class="map-viewport">
             <img id="anomaly-img" src="snowfall_pct_of_normal_2026.png" alt="2026 Season-to-Date Percent of Normal Snowfall Map">
+        </div>
+    </div>
+
+    <!-- COMPARE 2026/27 SEASON TO FULL SEASON AVERAGE -->
+    <div class="map-container">
+        <h2>Compare 2026/27 Season to Full Season Average</h2>
+        <p id="full-season-description">This map shows current 2026/27 season-to-date snowfall as a percentage of the full-season (Sept 30 – June 1) 2008–2025 average.</p>
+
+        <div class="selector-box">
+            <div>
+                <label for="full-season-select">Select map: </label>
+                <select id="full-season-select" onchange="updateFullSeasonMap()">
+                    <option value="pct_full_normal" selected>% of Full-Season Normal</option>
+                    <option value="climo_full_season">Full-Season Climatological Mean</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="zoom-full-season">Regional Zoom: </label>
+                <select id="zoom-full-season" onchange="applyZoom('full-season-img', this.value)">
+                    <option value="conus">Continental US (Full)</option>
+                    <option value="nw">Northwest</option>
+                    <option value="nc">North Central</option>
+                    <option value="gl">Great Lakes</option>
+                    <option value="ne">Northeast</option>
+                    <option value="ma">Mid-Atlantic</option>
+                    <option value="se">Southeast</option>
+                    <option value="sc">South-Central</option>
+                    <option value="c">Central</option>
+                    <option value="sw">Southwest</option>
+                    <option value="wc">West-Central</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="map-viewport">
+            <img id="full-season-img" src="snowfall_pct_of_full_season_normal.png" alt="2026 Season-to-Date Percent of Full-Season Normal Snowfall Map">
         </div>
     </div>
 
@@ -307,6 +344,19 @@
             }
         };
 
+        const fullSeasonMapConfig = {
+            'pct_full_normal': {
+                src: 'snowfall_pct_of_full_season_normal.png',
+                alt: '2026 Season-to-Date Percent of Full-Season Normal Snowfall Map',
+                desc: "This map shows current 2026/27 season-to-date snowfall as a percentage of the full-season (Sept 30 – June 1) 2008–2025 average."
+            },
+            'climo_full_season': {
+                src: 'snowfall_climo_mean_full_season.png',
+                alt: '2008–2025 Full-Season Climatological Mean Snowfall Map',
+                desc: "This map displays average full-season snowfall (September 30 – June 1) across the 2008–2025 historical baseline."
+            }
+        };
+
         function withCacheBust(url) {
             const sep = url.includes('?') ? '&' : '?';
             return `${url}${sep}v=${Date.now()}`;
@@ -324,6 +374,19 @@
             const imgEl = document.getElementById('anomaly-img');
             const descEl = document.getElementById('climo-description');
             const config = climoMapConfig[metric];
+
+            if (config) {
+                imgEl.src = withCacheBust(config.src);
+                imgEl.alt = config.alt;
+                descEl.innerText = config.desc;
+            }
+        }
+
+        function updateFullSeasonMap() {
+            const view = document.getElementById('full-season-select').value;
+            const imgEl = document.getElementById('full-season-img');
+            const descEl = document.getElementById('full-season-description');
+            const config = fullSeasonMapConfig[view];
 
             if (config) {
                 imgEl.src = withCacheBust(config.src);
@@ -381,4 +444,3 @@
     </script>
 </body>
 </html>
-```[cite: 13]
