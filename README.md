@@ -66,13 +66,22 @@
             border: 1px solid #fca5a5;
             border-radius: 6px;
             padding: 12px 20px;
-            margin: 0 auto 30px auto;
+            margin: 0 auto 8px auto;
             max-width: 1000px;
             text-align: center;
             font-size: 1.08rem;
             font-weight: 700;
             letter-spacing: 0.2px;
             box-shadow: 0 6px 14px rgba(153, 27, 27, 0.45);
+            position: relative;
+            z-index: 1;
+        }
+        .last-updated {
+            font-style: italic;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            text-align: center;
+            margin: 0 auto 28px auto;
             position: relative;
             z-index: 1;
         }
@@ -135,11 +144,6 @@
             position: relative;
             z-index: 1;
         }
-        .last-updated {
-            font-style: italic;
-            color: #64748b;
-            margin-top: 5px;
-        }
     </style>
 </head>
 <body>
@@ -149,6 +153,7 @@
 
     <div class="drought-banner" id="drought-banner">
         Snowfall Drought Update: <span id="record-low-pct">17.9%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: Detroit, Minneapolis–St. Paul, Pittsburgh, Cleveland, Milwaukee</div>
+    <p class="last-updated" id="update-timestamp">Website Last Updated: Loading...</p>
 
     <!-- SECTION 1: 2026/2027 vs Climatological Mean -->
     <div class="map-container">
@@ -320,7 +325,6 @@
 
     <div class="footer">
         <p>Maps automatically generated daily around 16Z from NOAA NOHRSC climate grids and select RCC ACIS station records (dynamic Jul 1 POR benchmark).</p>
-        <p class="last-updated" id="update-timestamp">Last Updated: Loading...</p>
     </div>
 
     <script>
@@ -510,12 +514,12 @@
                 const options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
                 const lastModifiedDate = new Date(document.lastModified);
                 if (!isNaN(lastModifiedDate.getTime())) {
-                    timestampEl.innerText = "Last Updated: " + lastModifiedDate.toLocaleDateString('en-US', options);
+                    timestampEl.innerText = "Website Last Updated: " + lastModifiedDate.toLocaleDateString('en-US', options);
                 } else {
-                    timestampEl.innerText = "Last Updated: " + new Date().toLocaleDateString('en-US', options);
+                    timestampEl.innerText = "Website Last Updated: " + new Date().toLocaleDateString('en-US', options);
                 }
             } else {
-                timestampEl.innerText = "Last Updated: Just now";
+                timestampEl.innerText = "Website Last Updated: Just now";
             }
         }
         setLastUpdated();
