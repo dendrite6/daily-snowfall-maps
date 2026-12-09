@@ -152,7 +152,7 @@
 
     <!-- Red Snowfall Drought Banner (updated automatically by generate_maps.py on cron) -->
     <div class="drought-banner" id="drought-banner">
-        Snowfall Drought Update: <span id="record-low-pct">0.0%</span> of CONUS with Record Low Snowfall-to-Date
+        Snowfall Drought Update: <span id="record-low-pct">0.0%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: None
     </div>
 
     <!-- MAP 1: 2026/27 vs Climatological Mean -->
