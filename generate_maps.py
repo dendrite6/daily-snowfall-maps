@@ -1,4 +1,5 @@
 import os
+import re
 import warnings
 import urllib.request
 import urllib.error
@@ -609,6 +610,21 @@ if historical_arrays:
     print("Areal Footprint Results:")
     print(f"  Record Low: {pct_record_low:.2f}% of CONUS")
     print(f"  Record High: {pct_record_high:.2f}% of CONUS")
+
+    formatted_low_pct = f"{pct_record_low:.1f}%"
+    for html_file in ("README.md", "index.html"):
+        if os.path.exists(html_file):
+            with open(html_file, "r", encoding="utf-8") as f:
+                content = f.read()
+            updated_content, count = re.subn(
+                r'(<span id="record-low-pct">)[^<]*(</span>)',
+                rf'\g<1>{formatted_low_pct}\g<2>',
+                content,
+            )
+            if count > 0 and updated_content != content:
+                with open(html_file, "w", encoding="utf-8") as f:
+                    f.write(updated_content)
+                print(f"Updated {html_file} drought banner with {formatted_low_pct}")
 
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=300)
