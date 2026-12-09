@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import warnings
 import urllib.request
 import urllib.error
@@ -24,6 +25,13 @@ TRACE_THRESHOLD_INCHES = 0.01  # Below this is unshaded (NaN) on total accumulat
 
 SEASON_START_MD = (9, 30)
 SEASON_END_MD = (6, 1)
+
+# --- ACIS Station First-Snow Timing Constants ---
+MEASURABLE_THRESHOLD = 0.1
+ONE_INCH_THRESHOLD = 1.0
+NEAR_RECORD_DAYS = 7
+START_SEASON_YEAR = 1950
+CURRENT_SEASON_YEAR = 2026
 
 # Major CONUS metropolitan areas ordered by population (highest first): (Name, lat, lon)
 MAJOR_CONUS_METROS = [
@@ -72,6 +80,100 @@ MAJOR_CONUS_METROS = [
     ("Boise", 43.6150, -116.2023),
 ]
 
+# --- Target Weather Stations (ACIS) ---
+STATIONS = {
+    "Minneapolis-St Paul, MN": ("KMSP", 44.8831, -93.2289),
+    "Duluth, MN": ("KDLH", 46.8369, -92.1833),
+    "Rochester, MN": ("KRST", 43.9083, -92.5000),
+    "St. Cloud, MN": ("KSTC", 45.5464, -94.0597),
+    "International Falls, MN": ("KINL", 48.5661, -93.4031),
+    "Des Moines, IA": ("KDSM", 41.5339, -93.6531),
+    "Cedar Rapids, IA": ("KCID", 41.8847, -91.7108),
+    "Davenport, IA": ("KDVN", 41.6108, -90.5881),
+    "Sioux City, IA": ("KSUX", 42.4025, -96.3844),
+    "Waterloo, IA": ("KALO", 42.5572, -92.4003),
+    "Fargo, ND": ("KFAR", 46.9253, -96.8150),
+    "Bismarck, ND": ("KBIS", 46.7825, -100.7572),
+    "Grand Forks, ND": ("KGFK", 47.9492, -97.1761),
+    "Minot, ND": ("KMOT", 48.2594, -101.2803),
+    "Sioux Falls, SD": ("KFSD", 43.5778, -96.7519),
+    "Rapid City, SD": ("KRAP", 44.0453, -103.0572),
+    "Aberdeen, SD": ("KABR", 45.4492, -98.4217),
+    "Omaha, NE": ("KOMA", 41.3103, -95.8992),
+    "Lincoln, NE": ("KLNK", 40.8508, -96.7592),
+    "Grand Island, NE": ("KGRI", 40.9675, -98.3086),
+    "North Platte, NE": ("KLBF", 41.1261, -100.6836),
+    "Chicago, IL": ("KORD", 41.9742, -87.9073),
+    "Peoria, IL": ("KPIA", 40.6675, -89.6839),
+    "Rockford, IL": ("KRFD", 42.1953, -89.0972),
+    "Springfield, IL": ("KSPI", 39.8442, -89.6778),
+    "Milwaukee, WI": ("KMKE", 42.9467, -87.8969),
+    "Madison, WI": ("KMSN", 43.1406, -89.3450),
+    "Green Bay, WI": ("KGRB", 44.4850, -88.1294),
+    "La Crosse, WI": ("KLSE", 43.8794, -91.2561),
+    "Wausau, WI": ("KAUW", 44.9261, -89.6269),
+    "Detroit, MI": ("KDTW", 42.2078, -83.3561),
+    "Grand Rapids, MI": ("KGRR", 42.8808, -85.5228),
+    "Flint, MI": ("KFNT", 42.9656, -83.7436),
+    "Lansing, MI": ("KLAN", 42.7789, -84.5872),
+    "Marquette, MI": ("KSAW", 46.3536, -87.3953),
+    "Sault Ste. Marie, MI": ("KCIU", 46.2508, -84.4725),
+    "Traverse City, MI": ("KTVC", 44.7414, -85.5822),
+    "Indianapolis, IN": ("KIND", 39.7072, -86.2803),
+    "Fort Wayne, IN": ("KFWA", 40.9689, -85.1856),
+    "South Bend, IN": ("KSBN", 41.7089, -86.3172),
+    "Evansville, IN": ("KEVV", 38.0369, -87.5322),
+    "Cleveland, OH": ("KCLE", 41.4050, -81.8528),
+    "Columbus, OH": ("KCMH", 39.9914, -82.8808),
+    "Cincinnati, OH": ("KCVG", 39.0489, -84.6678),
+    "Dayton, OH": ("KDAY", 39.9022, -84.2194),
+    "Toledo, OH": ("KTOL", 41.5886, -83.8078),
+    "Akron-Canton, OH": ("KCAK", 40.9161, -81.4422),
+    "Youngstown, OH": ("KYNG", 41.2608, -80.6764),
+    "New York Central Park, NY": ("KNYC", 40.7789, -73.9692),
+    "Buffalo, NY": ("KBUF", 42.9408, -78.7322),
+    "Albany, NY": ("KALB", 42.7483, -73.8017),
+    "Rochester, NY": ("KROC", 43.1189, -77.6725),
+    "Syracuse, NY": ("KSYR", 43.1111, -76.1064),
+    "Binghamton, NY": ("KBGM", 42.2086, -75.9797),
+    "Burlington, VT": ("KBTV", 44.4681, -73.1503),
+    "Montpelier, VT": ("KMPV", 44.2036, -72.5622),
+    "Portland, ME": ("KPWM", 43.6456, -70.3086),
+    "Caribou, ME": ("KCAR", 46.8689, -68.0175),
+    "Bangor, ME": ("KBGR", 44.8075, -68.8281),
+    "Concord, NH": ("KCON", 43.2053, -71.5022),
+    "Manchester, NH": ("KMHT", 42.9344, -71.4383),
+    "Boston, MA": ("KBOS", 42.3606, -71.0097),
+    "Worcester, MA": ("KORH", 42.2706, -71.8731),
+    "Springfield, MA": ("KCEF", 42.1967, -72.5469),
+    "Providence, RI": ("KPVD", 41.7222, -71.4283),
+    "Hartford, CT": ("KBDL", 41.9381, -72.6825),
+    "Bridgeport, CT": ("KBDR", 41.1583, -73.1289),
+    "Newark, NJ": ("KEWR", 40.6895, -74.1745),
+    "Atlantic City, NJ": ("KACY", 39.4489, -74.5761),
+    "Pittsburgh, PA": ("KPIT", 40.4847, -80.2144),
+    "Philadelphia, PA": ("KPHL", 39.8733, -75.2267),
+    "Harrisburg, PA": ("KMDT", 40.2172, -76.7633),
+    "Erie, PA": ("KERI", 42.0822, -80.1739),
+    "Baltimore, MD": ("KBWI", 39.1754, -76.6683),
+    "Richmond, VA": ("KRIC", 37.5052, -77.3197),
+    "Washington Dulles, VA": ("KIAD", 38.9444, -77.4558),
+    "Charleston, WV": ("KCRW", 38.3731, -81.5936),
+    "Denver, CO": ("KDEN", 39.8561, -104.6737),
+    "Salt Lake City, UT": ("KSLC", 40.7783, -111.9694),
+    "Cheyenne, WY": ("KCYS", 41.1525, -104.8064),
+    "Casper, WY": ("KCPR", 42.8978, -106.4747),
+    "Seattle, WA": ("KSEA", 47.4447, -122.3136),
+    "Spokane, WA": ("KGEG", 47.6214, -117.5278),
+}
+
+STATUS_COLORS = {
+    "BROKEN": "#dc2626",
+    "PAST_RECORD_NO_SNOW": "#f97316",
+    "PREV_WITHIN_7D": "#7c3aed",
+    "ENTERING_7D": "#2563eb",
+}
+
 BASE_URL = "https://www.nohrsc.noaa.gov/snowfall_v2/data"
 CACHE_DIR = "nohrsc_cache"
 os.makedirs(CACHE_DIR, exist_ok=True)
@@ -96,7 +198,6 @@ def clamp_to_season_window(dt: datetime) -> datetime:
         start_dt = datetime(dt.year - 1, 9, 30, tzinfo=timezone.utc)
         end_dt = datetime(dt.year, 6, 1, tzinfo=timezone.utc)
     else:
-        # July/August: prior completed season ended June 1 of current calendar year
         return datetime(dt.year, 6, 1, tzinfo=timezone.utc)
 
     if dt < start_dt:
@@ -109,8 +210,7 @@ def clamp_to_season_window(dt: datetime) -> datetime:
 def fetch_season_file(season_start_year: int, month: int, day: int) -> str | None:
     """
     Downloads a NOHRSC season-to-date NetCDF file for season_start_year (Sept 30)
-    through (month, day) of the appropriate calendar year (same year for Sep–Dec,
-    season_start_year + 1 for Jan–Jun).
+    through (month, day) of the appropriate calendar year.
     """
     if month == 9 and day == 30:
         return None
@@ -205,7 +305,6 @@ if path_current:
             target_dt.day,
         )
 else:
-    # Season opener (Sept 30) baseline grid if no post-Sept-30 file exists yet
     june1_fallback = fetch_season_file(END_YEAR, 6, 1)
     if not june1_fallback:
         raise RuntimeError("Could not retrieve current season or fallback grid dataset.")
@@ -448,7 +547,7 @@ plt.savefig("snowfall_percentile_2026.png", bbox_inches="tight")
 plt.close(fig)
 print("Saved map: snowfall_percentile_2026.png")
 
-# 3D & 3E. Season-to-Date Total Snowfall (2026/2027) & Climatological Mean (2008/2009–2025/2026)
+# 3D & 3E. Season-to-Date Total Snowfall & Climatological Mean
 bounds_acc_in = [
     0.01, 0.1, 1.0, 2.0, 6.0, 12.0, 24.0, 36.0, 48.0,
     72.0, 96.0, 120.0, 180.0, 240.0, 360.0, 480.0, 600.0
@@ -731,8 +830,6 @@ print("Saved map: snowfall_historical_records_conus.png")
 season_md_list = build_season_md_list(ref_start_year=2026)
 seasons_list = list(range(START_YEAR, END_YEAR + 1)) + [CURRENT_SEASON_START]
 vol_matrix = np.zeros((len(seasons_list), len(season_md_list)))
-
-# Index of target_md within the Sept 30 – June 1 season list
 target_idx = season_md_list.index(target_md) if target_md in season_md_list else 0
 
 for y_idx, yr in enumerate(seasons_list):
@@ -831,3 +928,217 @@ plt.tight_layout()
 plt.savefig("snowfall_cumulative_tracker_full.png", bbox_inches="tight")
 plt.close(fig)
 print("Saved cumulative snowfall volume tracker plot to snowfall_cumulative_tracker_full.png")
+
+
+# 6. ACIS Station First Measurable & 1-Inch Snowfall Record Tracker Maps
+def season_day_order_from_date(dt: datetime) -> int:
+    season_start_year = dt.year if dt.month >= 7 else dt.year - 1
+    season_origin = datetime(season_start_year, 7, 1)
+    return (dt - season_origin).days
+
+
+def season_day_order_from_mmdd(mm_dd: str) -> int:
+    month, day = map(int, mm_dd.split("-"))
+    ref_year = 2028
+    dt = datetime(ref_year, month, day)
+    season_start_year = ref_year if month >= 7 else ref_year - 1
+    season_origin = datetime(season_start_year, 7, 1)
+    return (dt - season_origin).days
+
+
+def fetch_daily_snow(sid: str, start_date: str = "1950-07-01", end_date: str | None = None):
+    if end_date is None:
+        end_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    payload = {
+        "sid": sid,
+        "sdate": start_date,
+        "edate": end_date,
+        "elems": [{"name": "snow"}],
+    }
+    req = urllib.request.Request(
+        "https://data.rcc-acis.org/StnData",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8")).get("data", [])
+
+
+def find_first_snow_by_season(rows: list, threshold_inches: float) -> dict:
+    by_season = {}
+    for date_str, val in rows:
+        if val == "T":
+            snow_in = 0.001
+        elif val in ("M", "S", "A"):
+            continue
+        else:
+            try:
+                snow_in = float(val)
+            except (TypeError, ValueError):
+                continue
+        if snow_in < threshold_inches:
+            continue
+
+        dt = datetime.strptime(date_str, "%Y-%m-%d")
+        season_start = dt.year if dt.month >= 7 else dt.year - 1
+        order = season_day_order_from_date(dt)
+
+        if season_start not in by_season or order < by_season[season_start][0]:
+            by_season[season_start] = (order, date_str, snow_in)
+    return by_season
+
+
+def classify_station_status(by_season: dict, today_order: int, window_days: int = NEAR_RECORD_DAYS) -> tuple | None:
+    hist_orders = [v[0] for k, v in by_season.items() if START_SEASON_YEAR <= k < CURRENT_SEASON_YEAR]
+    if not hist_orders:
+        return None
+
+    max_hist_order = max(hist_orders)
+    curr_entry = by_season.get(CURRENT_SEASON_YEAR)
+
+    if curr_entry is not None:
+        if curr_entry[0] > max_hist_order:
+            return ("BROKEN", f"First snow on {curr_entry[1]} ({curr_entry[2]}\") - BROKE RECORD")
+        days_before = max_hist_order - curr_entry[0]
+        if 0 <= days_before <= window_days:
+            return ("PREV_WITHIN_7D", f"First snow on {curr_entry[1]} ({days_before}d before record)")
+        return None
+
+    if today_order > max_hist_order:
+        return ("PAST_RECORD_NO_SNOW", f"Past historical latest ({max_hist_order} days) with NO snow yet!")
+    days_until = max_hist_order - today_order
+    if 0 <= days_until <= window_days:
+        return ("ENTERING_7D", f"No snow yet ({days_until}d until latest historical record)")
+    return None
+
+
+def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: str, out_filename: str):
+    proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
+    fig, ax = plt.subplots(figsize=(15, 9), subplot_kw={"projection": proj}, dpi=200)
+    ax.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
+
+    ax.add_feature(cfeature.LAND, facecolor="#f8fafc", zorder=0)
+    ax.add_feature(cfeature.OCEAN, facecolor="#e0f2fe", zorder=0)
+    ax.add_feature(cfeature.LAKES, facecolor="#bae6fd", edgecolor="#0284c7", linewidth=0.5, zorder=2)
+    ax.add_feature(cfeature.STATES, edgecolor="#94a3b8", linewidth=0.6, zorder=3)
+    ax.add_feature(cfeature.COASTLINE, edgecolor="#475569", linewidth=0.8, zorder=3)
+    ax.add_feature(cfeature.BORDERS, edgecolor="#475569", linewidth=0.8, zorder=3)
+
+    marker_size = 200 if marker_shape == "*" else 110
+
+    for status_key, color in STATUS_COLORS.items():
+        pts = [p for p in points if p["status"] == status_key]
+        if not pts:
+            continue
+        ax.scatter(
+            [p["lon"] for p in pts],
+            [p["lat"] for p in pts],
+            s=marker_size,
+            marker=marker_shape,
+            facecolor=color,
+            edgecolor="#0f172a",
+            linewidth=1.0,
+            transform=ccrs.PlateCarree(),
+            zorder=5,
+        )
+
+    for p in points:
+        ax.text(
+            p["lon"] + 0.35,
+            p["lat"] + 0.25,
+            p["city"].split(",")[0],
+            fontsize=8,
+            fontweight="bold",
+            color="#0f172a",
+            transform=ccrs.PlateCarree(),
+            zorder=6,
+            bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="#cbd5e1", alpha=0.85),
+        )
+
+    legend_handles = [
+        Line2D([0], [0], marker=marker_shape, color="w", label="Record Broken at date of first snow",
+               markerfacecolor=STATUS_COLORS["BROKEN"], markeredgecolor="#0f172a",
+               markersize=13 if marker_shape == "*" else 10),
+        Line2D([0], [0], marker=marker_shape, color="w", label="Past Record Date, No Snow Yet",
+               markerfacecolor=STATUS_COLORS["PAST_RECORD_NO_SNOW"], markeredgecolor="#0f172a",
+               markersize=13 if marker_shape == "*" else 10),
+        Line2D([0], [0], marker=marker_shape, color="w", label="Was within 7 days at date of first snow",
+               markerfacecolor=STATUS_COLORS["PREV_WITHIN_7D"], markeredgecolor="#0f172a",
+               markersize=13 if marker_shape == "*" else 10),
+        Line2D([0], [0], marker=marker_shape, color="w", label="Entering Within 7 Days",
+               markerfacecolor=STATUS_COLORS["ENTERING_7D"], markeredgecolor="#0f172a",
+               markersize=13 if marker_shape == "*" else 10),
+    ]
+
+    ax.legend(
+        handles=legend_handles,
+        loc="lower left",
+        fontsize=9.5,
+        frameon=True,
+        facecolor="white",
+        edgecolor="#cbd5e1",
+        framealpha=0.95,
+        title=f"{threshold_label} First Snow Tracking",
+        title_fontsize=10,
+    )
+
+    ax.text(
+        0.98, 0.02,
+        "Data Source: Applied Climate Information System (ACIS) API",
+        transform=ax.transAxes,
+        fontsize=8,
+        fontstyle="italic",
+        color="#475569",
+        horizontalalignment="right",
+        verticalalignment="bottom",
+        bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#e2e8f0", alpha=0.8, zorder=4),
+    )
+
+    plt.title(
+        f"Latest First {threshold_label} Snowfall Tracker: Records & Windows ({format_season(CURRENT_SEASON_YEAR)})\n"
+        f"(As of {datetime.now(timezone.utc).strftime('%b %d, %Y')})",
+        fontsize=12.5,
+        fontweight="bold",
+        pad=12,
+    )
+
+    plt.tight_layout()
+    plt.savefig(out_filename, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Generated map: {out_filename}")
+
+
+def run_acis_station_trackers():
+    today_mm_dd = datetime.now(timezone.utc).strftime("%m-%d")
+    today_order = season_day_order_from_mmdd(today_mm_dd)
+
+    meas_points = []
+    one_in_points = []
+
+    for city_label, (sid, lat, lon) in STATIONS.items():
+        try:
+            rows = fetch_daily_snow(sid)
+        except Exception as exc:
+            print(f"Error fetching {city_label}: {exc}")
+            continue
+
+        meas_seasons = find_first_snow_by_season(rows, MEASURABLE_THRESHOLD)
+        one_in_seasons = find_first_snow_by_season(rows, ONE_INCH_THRESHOLD)
+
+        meas_status = classify_station_status(meas_seasons, today_order, NEAR_RECORD_DAYS)
+        one_in_status = classify_station_status(one_in_seasons, today_order, NEAR_RECORD_DAYS)
+
+        if meas_status:
+            meas_points.append({"city": city_label, "lat": lat, "lon": lon, "status": meas_status[0]})
+        if one_in_status:
+            one_in_points.append({"city": city_label, "lat": lat, "lon": lon, "status": one_in_status[0]})
+
+    plot_snowfall_records_map(
+        meas_points, "*", f"Measurable (>={MEASURABLE_THRESHOLD}\")", "latest_measurable_snow_tracker.png"
+    )
+    plot_snowfall_records_map(
+        one_in_points, "o", f'1-Inch (>={ONE_INCH_THRESHOLD}")', "latest_1inch_snow_tracker.png"
+    )
+
+
+run_acis_station_trackers()
