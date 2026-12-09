@@ -319,7 +319,7 @@
     </div>
 
     <div class="footer">
-        <p>Maps automatically generated daily around 16Z from NOAA NOHRSC climate grids and select RCC ACIS station records.</p>
+        <p>Maps automatically generated daily around 16Z from NOAA NOHRSC climate grids and select RCC ACIS station records (dynamic Jul 1 POR benchmark).</p>
         <p class="last-updated" id="update-timestamp">Last Updated: Loading...</p>
     </div>
 
@@ -396,17 +396,17 @@
             'conus_grid': {
                 src: 'snowfall_historical_records_conus.png',
                 alt: '2026/2027 Strict Snowfall Records',
-                desc: "Highlights CONUS grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/2009–2025/2026 range."
+                desc: "Highlights CONUS grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/2009–2025/2026 range (note: the station first-snow views only include select stations, not all stations or full CONUS coverage)."
             },
             'station_measurable': {
                 src: 'latest_measurable_snow_tracker.png',
                 alt: '2026/2027 Select Stations Only: Latest First Measurable Snow Tracker',
-                desc: "Select stations only (not all stations): tracks chosen ACIS stations for latest first measurable snowfall (>= 0.1\") records, past-record no-snow status, and 7-day record windows."
+                desc: "Select stations only (not all stations): tracks chosen ACIS stations using a dynamic July 1 POR benchmark for latest first measurable snowfall (>= 0.1\") records, past-record no-snow status, and 7-day record windows."
             },
             'station_1inch': {
                 src: 'latest_1inch_snow_tracker.png',
                 alt: '2026/2027 Select Stations Only: Latest First 1-Inch Snow Tracker',
-                desc: "Select stations only (not all stations): tracks chosen ACIS stations for latest first 1-inch (>= 1.0\") snowfall records, past-record no-snow status, and 7-day record windows."
+                desc: "Select stations only (not all stations): tracks chosen ACIS stations using a dynamic July 1 POR benchmark for latest first 1-inch (>= 1.0\") snowfall records, past-record no-snow status, and 7-day record windows."
             }
         };
 
