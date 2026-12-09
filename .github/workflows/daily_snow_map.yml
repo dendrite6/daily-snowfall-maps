@@ -49,7 +49,7 @@ jobs:
         git config --local user.email "action@github.com"
         git config --local user.name "GitHub Action"
         
-        # Stage all generated climatology, accumulation, record, chart, and year-by-year PNG assets
+        # Stage all generated climatology, accumulation, record, chart, station, and year-by-year PNG assets
         git add snowfall_historical_records_conus.png || true
         git add snowfall_anomaly_2026_vs_climo.png || true
         git add snowfall_pct_of_normal_2026.png || true
@@ -59,6 +59,8 @@ jobs:
         git add snowfall_climo_mean_full_season.png || true
         git add snowfall_pct_of_full_season_normal.png || true
         git add snowfall_cumulative_tracker_full.png || true
+        git add latest_measurable_snow_tracker.png || true
+        git add latest_1inch_snow_tracker.png || true
         git add snowfall_diff_2026_vs_*.png || true
         [ -f index.html ] && git add index.html || true
         [ -f README.md ] && git add README.md || true
