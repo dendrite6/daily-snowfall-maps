@@ -10,12 +10,11 @@
             max-width: 1200px;
             margin: 0 auto;
             padding: 20px;
-            background-color: #0f172a; /* Slate dark theme background */
+            background-color: #0f172a;
             color: #f1f5f9;
             position: relative;
             overflow-x: hidden;
         }
-        /* Snowflake animation background overlay */
         .snow-overlay {
             position: fixed;
             top: 0;
@@ -144,20 +143,18 @@
     </style>
 </head>
 <body>
-    <!-- Snowflake background container -->
     <div class="snow-overlay" id="snow-overlay"></div>
 
-    <!-- Page starts directly with the requested Unified Page Heading -->
     <h1>CONUS Snowfall Tracker</h1>
 
-    <!-- Red Snowfall Drought Banner (updated automatically by generate_maps.py on cron) -->
     <div class="drought-banner" id="drought-banner">
-        Snowfall Drought Update: <span id="record-low-pct">17.2%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: Minneapolis–St. Paul, Pittsburgh, Cleveland, Milwaukee, Buffalo</div>
+        Snowfall Drought Update: <span id="record-low-pct">0.0%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: None
+    </div>
 
-    <!-- SECTION 1: 2026/27 vs Climatological Mean -->
+    <!-- SECTION 1: 2026/2027 vs Climatological Mean -->
     <div class="map-container">
-        <h2>2026/27 vs. Climatological Mean (2008/09–2025/26)</h2>
-        <p id="climo-description">This map displays current season-to-date snowfall as a percentage of the 2008–2025 average.</p>
+        <h2>2026/2027 vs. Climatological Mean (2008/2009–2025/2026)</h2>
+        <p id="climo-description">This map displays 2026/2027 season-to-date snowfall as a percentage of the 2008/2009–2025/2026 average.</p>
 
         <div class="selector-box">
             <div>
@@ -166,7 +163,7 @@
                     <option value="percent" selected>Percent of Normal</option>
                     <option value="departure">Snowfall Departure</option>
                     <option value="percentile">Snowfall Percentile</option>
-                    <option value="season_26_27">26/27 snowfall</option>
+                    <option value="season_26_27">2026/2027 snowfall</option>
                     <option value="climo_mean">Climatological Mean</option>
                     <option value="cumulative_volume">Cumulative Snowfall Volume Tracker</option>
                 </select>
@@ -191,14 +188,14 @@
         </div>
 
         <div class="map-viewport">
-            <img id="anomaly-img" src="snowfall_pct_of_normal_2026.png" alt="2026 Season-to-Date Percent of Normal Snowfall Map">
+            <img id="anomaly-img" src="snowfall_pct_of_normal_2026.png" alt="2026/2027 Season-to-Date Percent of Normal Snowfall Map">
         </div>
     </div>
 
     <!-- SECTION 2: STRICT SNOWFALL RECORDS MAP -->
     <div class="map-container">
-        <h2>2026/27 Season-to-Date Strict Snowfall Records</h2>
-        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/09–2025/26 range.</p>
+        <h2>2026/2027 Season-to-Date Strict Snowfall Records</h2>
+        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/2009–2025/2026 range.</p>
 
         <div class="selector-box">
             <label for="zoom-records">Regional Zoom: </label>
@@ -218,14 +215,14 @@
         </div>
 
         <div class="map-viewport">
-            <img id="records-img" src="snowfall_historical_records_conus.png" alt="2026 Strict Snowfall Records">
+            <img id="records-img" src="snowfall_historical_records_conus.png" alt="2026/2027 Strict Snowfall Records">
         </div>
     </div>
 
-    <!-- SECTION 3: COMPARE 2026/27 SEASON TO FULL SEASON AVERAGE -->
+    <!-- SECTION 3: COMPARE 2026/2027 SEASON TO FULL SEASON AVERAGE -->
     <div class="map-container">
-        <h2>Compare 2026/27 Season to Full Season Average</h2>
-        <p id="full-season-description">This map shows current 2026/27 season-to-date snowfall as a percentage of the full-season (Sept 30 – June 1) 2008–2025 average.</p>
+        <h2>Compare 2026/2027 Season to Full Season Average</h2>
+        <p id="full-season-description">This map shows current 2026/2027 season-to-date snowfall as a percentage of the full-season (Sept 30 – June 1) 2008/2009–2025/2026 average.</p>
 
         <div class="selector-box">
             <div>
@@ -255,36 +252,36 @@
         </div>
 
         <div class="map-viewport">
-            <img id="full-season-img" src="snowfall_pct_of_full_season_normal.png" alt="2026 Season-to-Date Percent of Full-Season Normal Snowfall Map">
+            <img id="full-season-img" src="snowfall_pct_of_full_season_normal.png" alt="2026/2027 Season-to-Date Percent of Full-Season Normal Snowfall Map">
         </div>
     </div>
 
-    <!-- SECTION 4: Year-by-Year Comparison -->
+    <!-- SECTION 4: Season-by-Season Comparison -->
     <div class="map-container">
-        <h2>Compare 2026/27 Snowfall to a Specific Season</h2>
+        <h2>Compare 2026/2027 Snowfall to a Specific Season</h2>
 
         <div class="selector-box">
             <div>
-                <label for="year-select">Select year: </label>
+                <label for="year-select">Select season: </label>
                 <select id="year-select" onchange="updateComparisonMap()">
-                    <option value="2025" selected>2025</option>
-                    <option value="2024">2024</option>
-                    <option value="2023">2023</option>
-                    <option value="2022">2022</option>
-                    <option value="2021">2021</option>
-                    <option value="2020">2020</option>
-                    <option value="2019">2019</option>
-                    <option value="2018">2018</option>
-                    <option value="2017">2017</option>
-                    <option value="2016">2016</option>
-                    <option value="2015">2015</option>
-                    <option value="2014">2014</option>
-                    <option value="2013">2013</option>
-                    <option value="2012">2012</option>
-                    <option value="2011">2011</option>
-                    <option value="2010">2010</option>
-                    <option value="2009">2009</option>
-                    <option value="2008">2008</option>
+                    <option value="2025" selected>2025/2026</option>
+                    <option value="2024">2024/2025</option>
+                    <option value="2023">2023/2024</option>
+                    <option value="2022">2022/2023</option>
+                    <option value="2021">2021/2022</option>
+                    <option value="2020">2020/2021</option>
+                    <option value="2019">2019/2020</option>
+                    <option value="2018">2018/2019</option>
+                    <option value="2017">2017/2018</option>
+                    <option value="2016">2016/2017</option>
+                    <option value="2015">2015/2016</option>
+                    <option value="2014">2014/2015</option>
+                    <option value="2013">2013/2014</option>
+                    <option value="2012">2012/2013</option>
+                    <option value="2011">2011/2012</option>
+                    <option value="2010">2010/2011</option>
+                    <option value="2009">2009/2010</option>
+                    <option value="2008">2008/2009</option>
                 </select>
             </div>
 
@@ -307,7 +304,7 @@
         </div>
 
         <div class="map-viewport">
-            <img id="comparison-map-img" src="snowfall_diff_2026_vs_2025.png" alt="Yearly Snowfall Comparison Map">
+            <img id="comparison-map-img" src="snowfall_diff_2026_vs_2025.png" alt="Seasonal Snowfall Comparison Map">
         </div>
     </div>
 
@@ -331,49 +328,70 @@
             'wc':    'scale(2.2) translate(20%, 5%)'
         };
 
+        const seasonLabels = {
+            '2025': '2025/2026',
+            '2024': '2024/2025',
+            '2023': '2023/2024',
+            '2022': '2022/2023',
+            '2021': '2021/2022',
+            '2020': '2020/2021',
+            '2019': '2019/2020',
+            '2018': '2018/2019',
+            '2017': '2017/2018',
+            '2016': '2016/2017',
+            '2015': '2015/2016',
+            '2014': '2014/2015',
+            '2013': '2013/2014',
+            '2012': '2012/2013',
+            '2011': '2011/2012',
+            '2010': '2010/2011',
+            '2009': '2009/2010',
+            '2008': '2008/2009'
+        };
+
         const climoMapConfig = {
             'percent': {
                 src: 'snowfall_pct_of_normal_2026.png',
-                alt: '2026 Season-to-Date Percent of Normal Snowfall Map',
-                desc: "This map displays current season-to-date snowfall as a percentage of the 2008–2025 average."
+                alt: '2026/2027 Season-to-Date Percent of Normal Snowfall Map',
+                desc: "This map displays 2026/2027 season-to-date snowfall as a percentage of the 2008/2009–2025/2026 average."
             },
             'departure': {
                 src: 'snowfall_anomaly_2026_vs_climo.png',
-                alt: '2026 vs Climatology Snowfall Departure Map',
-                desc: "This map displays the current season's departure (in inches) from the historical 18-year average."
+                alt: '2026/2027 vs Climatology Snowfall Departure Map',
+                desc: "This map displays the 2026/2027 season's departure (in inches) from the 2008/2009–2025/2026 average."
             },
             'percentile': {
                 src: 'snowfall_percentile_2026.png',
-                alt: '2026 Season-to-Date Snowfall Percentile Map',
-                desc: "This map ranks current season-to-date snowfall by historical percentile relative to 2008–2025."
+                alt: '2026/2027 Season-to-Date Snowfall Percentile Map',
+                desc: "This map ranks 2026/2027 season-to-date snowfall by historical percentile relative to 2008/2009–2025/2026."
             },
             'season_26_27': {
                 src: 'snowfall_2026_season_to_date.png',
-                alt: '2026/27 Season-to-Date Total Snowfall Map',
-                desc: "This map displays total accumulated snowfall since September 30 for the 2026/27 season."
+                alt: '2026/2027 Season-to-Date Total Snowfall Map',
+                desc: "This map displays total accumulated snowfall since September 30 for the 2026/2027 season."
             },
             'climo_mean': {
                 src: 'snowfall_climo_mean_2008_2025.png',
-                alt: '2008–2025 Climatological Mean Season-to-Date Snowfall Map',
-                desc: "This map displays average accumulated snowfall since September 30 across the 2008–2025 historical baseline."
+                alt: '2008/2009–2025/2026 Climatological Mean Season-to-Date Snowfall Map',
+                desc: "This map displays average accumulated snowfall since September 30 across the 2008/2009–2025/2026 historical baseline."
             },
             'cumulative_volume': {
                 src: 'snowfall_cumulative_tracker_full.png',
                 alt: 'CONUS Full-Season Cumulative Snowfall Volume Tracker',
-                desc: "This chart tracks combined CONUS snowfall volume across the full September 30 – June 1 season against the 2008–2025 historical range and mean."
+                desc: "This chart tracks combined CONUS snowfall volume across the full September 30 – June 1 season against the 2008/2009–2025/2026 historical range and mean."
             }
         };
 
         const fullSeasonMapConfig = {
             'pct_full_normal': {
                 src: 'snowfall_pct_of_full_season_normal.png',
-                alt: '2026 Season-to-Date Percent of Full-Season Normal Snowfall Map',
-                desc: "This map shows current 2026/27 season-to-date snowfall as a percentage of the full-season (Sept 30 – June 1) 2008–2025 average."
+                alt: '2026/2027 Season-to-Date Percent of Full-Season Normal Snowfall Map',
+                desc: "This map shows current 2026/2027 season-to-date snowfall as a percentage of the full-season (Sept 30 – June 1) 2008/2009–2025/2026 average."
             },
             'climo_full_season': {
                 src: 'snowfall_climo_mean_full_season.png',
-                alt: '2008–2025 Full-Season Climatological Mean Snowfall Map',
-                desc: "This map displays average full-season snowfall (September 30 – June 1) across the 2008–2025 historical baseline."
+                alt: '2008/2009–2025/2026 Full-Season Climatological Mean Snowfall Map',
+                desc: "This map displays average full-season snowfall (September 30 – June 1) across the 2008/2009–2025/2026 historical baseline."
             }
         };
 
@@ -419,12 +437,12 @@
             const selectEl = document.getElementById('year-select');
             const imgEl = document.getElementById('comparison-map-img');
             const selectedYear = selectEl.value;
+            const label = seasonLabels[selectedYear] || selectedYear;
 
             imgEl.src = withCacheBust(`snowfall_diff_2026_vs_${selectedYear}.png`);
-            imgEl.alt = `2026 vs ${selectedYear} Snowfall Comparison Map`;
+            imgEl.alt = `2026/2027 vs ${label} Snowfall Comparison Map`;
         }
 
-        // Dynamic Snowflake Generator for background theme decoration
         function createSnowflakes() {
             const overlay = document.getElementById('snow-overlay');
             const flakeSymbols = ['❄', '❅', '❆', '•'];
@@ -445,7 +463,6 @@
         }
         createSnowflakes();
 
-        // Set the dynamic last modified timestamp of the document
         function setLastUpdated() {
             const timestampEl = document.getElementById('update-timestamp');
             if (document.lastModified) {
