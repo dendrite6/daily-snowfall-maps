@@ -2,7 +2,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</title>
+    <title>CONUS Snowfall Tracker</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -148,13 +148,14 @@
     <div class="snow-overlay" id="snow-overlay"></div>
 
     <!-- Page starts directly with the requested Unified Page Heading -->
-    <h1>Season-to-Date U.S. Snowfall Anomalies and Records Tracker</h1>
+    <h1>CONUS Snowfall Tracker</h1>
 
     <!-- Red Snowfall Drought Banner (updated automatically by generate_maps.py on cron) -->
     <div class="drought-banner" id="drought-banner">
-        Snowfall Drought Update: <span id="record-low-pct">17.2%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: Minneapolis–St. Paul, Pittsburgh, Cleveland, Milwaukee, Buffalo</div>
+        Snowfall Drought Update: <span id="record-low-pct">0.0%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: None
+    </div>
 
-    <!-- MAP 1: 2026/27 vs Climatological Mean -->
+    <!-- SECTION 1: 2026/27 vs Climatological Mean -->
     <div class="map-container">
         <h2>2026/27 vs. Climatological Mean (2008/09–2025/26)</h2>
         <p id="climo-description">This map displays current season-to-date snowfall as a percentage of the 2008–2025 average.</p>
@@ -195,7 +196,34 @@
         </div>
     </div>
 
-    <!-- COMPARE 2026/27 SEASON TO FULL SEASON AVERAGE -->
+    <!-- SECTION 2: STRICT SNOWFALL RECORDS MAP -->
+    <div class="map-container">
+        <h2>2026/27 Season-to-Date Strict Snowfall Records</h2>
+        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/09–2025/26 range.</p>
+
+        <div class="selector-box">
+            <label for="zoom-records">Regional Zoom: </label>
+            <select id="zoom-records" onchange="applyZoom('records-img', this.value)">
+                <option value="conus">Continental US (Full)</option>
+                <option value="nw">Northwest</option>
+                <option value="nc">North Central</option>
+                <option value="gl">Great Lakes</option>
+                <option value="ne">Northeast</option>
+                <option value="ma">Mid-Atlantic</option>
+                <option value="se">Southeast</option>
+                <option value="sc">South-Central</option>
+                <option value="c">Central</option>
+                <option value="sw">Southwest</option>
+                <option value="wc">West-Central</option>
+            </select>
+        </div>
+
+        <div class="map-viewport">
+            <img id="records-img" src="snowfall_historical_records_conus.png" alt="2026 Strict Snowfall Records">
+        </div>
+    </div>
+
+    <!-- SECTION 3: COMPARE 2026/27 SEASON TO FULL SEASON AVERAGE -->
     <div class="map-container">
         <h2>Compare 2026/27 Season to Full Season Average</h2>
         <p id="full-season-description">This map shows current 2026/27 season-to-date snowfall as a percentage of the full-season (Sept 30 – June 1) 2008–2025 average.</p>
@@ -232,34 +260,7 @@
         </div>
     </div>
 
-    <!-- MAP 2: STRICT SNOWFALL RECORDS MAP -->
-    <div class="map-container">
-        <h2>2026/27 Season-to-Date Strict Snowfall Records</h2>
-        <p>Highlights grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/09–2025/26 range.</p>
-
-        <div class="selector-box">
-            <label for="zoom-records">Regional Zoom: </label>
-            <select id="zoom-records" onchange="applyZoom('records-img', this.value)">
-                <option value="conus">Continental US (Full)</option>
-                <option value="nw">Northwest</option>
-                <option value="nc">North Central</option>
-                <option value="gl">Great Lakes</option>
-                <option value="ne">Northeast</option>
-                <option value="ma">Mid-Atlantic</option>
-                <option value="se">Southeast</option>
-                <option value="sc">South-Central</option>
-                <option value="c">Central</option>
-                <option value="sw">Southwest</option>
-                <option value="wc">West-Central</option>
-            </select>
-        </div>
-
-        <div class="map-viewport">
-            <img id="records-img" src="snowfall_historical_records_conus.png" alt="2026 Strict Snowfall Records">
-        </div>
-    </div>
-
-    <!-- MAP 3: Year-by-Year Comparison -->
+    <!-- SECTION 4: Year-by-Year Comparison -->
     <div class="map-container">
         <h2>Compare 2026/27 Snowfall to a Specific Season</h2>
 
