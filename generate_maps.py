@@ -143,7 +143,7 @@ if historical_arrays:
         f"Snowfall Departure from {climo_range} Mean (Inches)  [Brown = Below Average | Blue = Above Average]"
     )
 
-    # Map 2B: Percent of Normal
+    # Map 2B: Percent of Normal (to-date)
     with warnings.catch_warnings(), np.errstate(divide="ignore", invalid="ignore"):
         warnings.simplefilter("ignore", category=RuntimeWarning)
         pct_of_normal = np.where(
@@ -387,6 +387,153 @@ if historical_arrays:
         title=f"NOHRSC {climo_range} Climatological Mean Season-to-Date Snowfall",
         out_filename="snowfall_climo_mean_2008_2025.png",
     )
+
+    # --- Map 2F & Map 2G: Full-Season (Sept 30 – June 1) Climatology & % of Full-Season Normal ---
+    full_season_arrays = []
+    full_season_years = []
+    for yr in range(START_YEAR, END_YEAR + 1):
+        # End-of-season file runs Sept 30 of yr to June 01 of yr + 1
+        end_yr_str = f"{yr + 1}0601"
+        filename_full = f"sfav2_CONUS_{yr}093012_to_{end_yr_str}12.nc"
+        local_path_full = os.path.join(cache_dir, filename_full)
+        url_full = f"{base_url}/{yr + 1}06/{filename_full}"
+
+        if not os.path.exists(local_path_full):
+            try:
+                print(f"Downloading {filename_full}...")
+                urllib.request.urlretrieve(url_full, local_path_full)
+            except urllib.error.HTTPError as e:
+                print(f"Skipping full season {yr} (HTTP {e.code}): {url_full}")
+                continue
+
+        with xr.open_dataset(local_path_full) as ds_full:
+            full_season_arrays.append(ds_full["Data"].values * M_TO_INCHES)
+            full_season_years.append(yr)
+
+    if full_season_arrays:
+        full_climo_range = f"{min(full_season_years)}–{max(full_season_years)}"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            full_climo_mean = np.nanmean(np.stack(full_season_arrays, axis=0), axis=0)
+
+        # Map 2F: Full-Season Climatological Mean (Sept 30 – June 1) — matches accumulation colorbar
+        full_climo_masked = np.where(full_climo_mean >= TRACE_THRESHOLD_INCHES, full_climo_mean, np.nan)
+        proj_full = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
+        fig_full, ax_full = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj_full}, dpi=150)
+        ax_full.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
+
+        ax_full.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
+        ax_full.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
+        ax_full.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#888888", linewidth=0.5, zorder=2)
+        ax_full.add_feature(cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3)
+        ax_full.add_feature(cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3)
+        ax_full.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
+
+        mesh_full = ax_full.pcolormesh(
+            ds_2026["lon"], ds_2026["lat"], full_climo_masked,
+            transform=ccrs.PlateCarree(), cmap=cmap_acc, norm=norm_acc, shading="auto", zorder=1
+        )
+
+        cbar_full = plt.colorbar(
+            mesh_full, ax=ax_full, orientation="horizontal",
+            pad=0.025, shrink=0.78, aspect=36,
+            extend="max", ticks=bounds_acc_in, spacing="uniform"
+        )
+        cbar_full.ax.set_xticklabels(tick_labels_acc, rotation=45, ha="right", fontsize=7.5)
+        cbar_full.set_label("Total Snowfall Accumulation", fontsize=9.5, labelpad=4)
+
+        plt.title(
+            f"NOHRSC {full_climo_range} Climatological Mean Full-Season Snowfall\n"
+            f"(Full Accumulation Period: September 30 – June 1)",
+            fontsize=14, fontweight="bold", pad=12
+        )
+        plt.tight_layout()
+        plt.savefig("snowfall_climo_mean_full_season.png", bbox_inches="tight")
+        plt.close(fig_full)
+        print("Saved map: snowfall_climo_mean_full_season.png")
+
+        # Map 2G: 2026 Season-to-Date as a % of Full-Season Normal — matches right-side vertical inset colorbar
+        with warnings.catch_warnings(), np.errstate(divide="ignore", invalid="ignore"):
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            pct_of_full_normal = np.where(
+                full_climo_mean >= MIN_CLIMO_INCHES,
+                (snow_2026 / full_climo_mean) * 100.0,
+                np.nan,
+            )
+
+        bounds_pct_full = [1, 5, 10, 20, 30, 40, 50, 60, 80, 100]
+        colors_pct_full = [
+            "#543005",  # < 1%      (Dark brown)
+            "#8c510a",  # 1-5%      (Medium-dark brown)
+            "#bf812d",  # 5-10%     (Medium brown)
+            "#dfc27d",  # 10-20%    (Tan)
+            "#f6e8c3",  # 20-30%    (Pale tan)
+            "#e0f3f8",  # 30-40%    (Pale blue)
+            "#abd9e9",  # 40-50%    (Light ice blue)
+            "#74add1",  # 50-60%    (Ice blue)
+            "#4575b4",  # 60-80%    (Medium blue)
+            "#313695",  # 80-100%   (Navy Blue)
+            "#673ab7",  # > 100%    (Purple)
+        ]
+
+        cmap_pct_full = mcolors.ListedColormap(colors_pct_full[1:-1])
+        cmap_pct_full.set_under(colors_pct_full[0])
+        cmap_pct_full.set_over(colors_pct_full[-1])
+        norm_pct_full = mcolors.BoundaryNorm(bounds_pct_full, ncolors=cmap_pct_full.N)
+
+        proj_fpct = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
+        fig_fpct, ax_fpct = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj_fpct}, dpi=150)
+        ax_fpct.set_extent([-125, -63.5, 24, 50], crs=ccrs.PlateCarree())
+
+        ax_fpct.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
+        ax_fpct.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
+        ax_fpct.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#888888", linewidth=0.5, zorder=2)
+        ax_fpct.add_feature(cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3)
+        ax_fpct.add_feature(cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3)
+        ax_fpct.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
+
+        mesh_fpct = ax_fpct.pcolormesh(
+            ds_2026["lon"], ds_2026["lat"], pct_of_full_normal,
+            transform=ccrs.PlateCarree(), cmap=cmap_pct_full, norm=norm_pct_full, shading="auto", zorder=1
+        )
+
+        legend_bg_fpct = FancyBboxPatch(
+            (0.875, 0.045), 0.095, 0.895,
+            boxstyle="round,pad=0.008,rounding_size=0.01",
+            transform=ax_fpct.transAxes,
+            facecolor=(1.0, 1.0, 1.0, 0.50),
+            edgecolor=(0.5, 0.5, 0.5, 0.35),
+            linewidth=0.6,
+            zorder=4,
+        )
+        ax_fpct.add_patch(legend_bg_fpct)
+
+        cax_fpct = ax_fpct.inset_axes([0.905, 0.07, 0.022, 0.79], zorder=5)
+        cbar_fpct = fig_fpct.colorbar(
+            mesh_fpct, cax=cax_fpct, orientation="vertical",
+            extend="both", extendfrac=0.035, ticks=bounds_pct_full, spacing="proportional"
+        )
+
+        right_labels_fpct = ["" if b == 5 else f"{b}%" for b in bounds_pct_full]
+        cbar_fpct.ax.set_yticklabels(right_labels_fpct, fontsize=8)
+        for lbl in cbar_fpct.ax.get_yticklabels():
+            if lbl.get_text() == "1%":
+                lbl.set_verticalalignment("top")
+
+        sec_ax_fpct = cbar_fpct.ax.secondary_yaxis("left")
+        sec_ax_fpct.set_yticks([5])
+        sec_ax_fpct.set_yticklabels(["5%"], fontsize=8)
+        cax_fpct.set_title("% of Full\nNormal", fontsize=8.5, fontweight="bold", pad=10)
+
+        plt.title(
+            f"NOHRSC 2026 Season-to-Date Snowfall as a % of Full-Season Normal\n"
+            f"(Current Accumulation: Sept 30 – {formatted_date} vs. Full Annual Mean {full_climo_range})",
+            fontsize=14, fontweight="bold", pad=12
+        )
+        plt.tight_layout()
+        plt.savefig("snowfall_pct_of_full_season_normal.png", bbox_inches="tight")
+        plt.close(fig_fpct)
+        print("Saved map: snowfall_pct_of_full_season_normal.png")
 
     # --- Map 3: Strict Snowfall Records (Highs & Lows compared to 2008–2025) ---
     with warnings.catch_warnings():
