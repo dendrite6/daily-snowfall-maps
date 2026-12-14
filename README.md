@@ -157,7 +157,7 @@
 
     <!-- SECTION 1: Season-to-Date -->
     <div class="map-container">
-        <h2>2026/2027 vs. Climatological Mean (2008/2009–2025/2026)</h2>
+        <h2>Season-to-Date</h2>
         <p id="climo-description">This map displays 2026/2027 season-to-date snowfall as a percentage of the 2008/2009–2025/2026 average.</p>
 
         <div class="selector-box">
