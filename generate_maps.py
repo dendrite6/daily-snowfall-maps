@@ -26,6 +26,41 @@ TRACE_THRESHOLD_INCHES = 0.01  # Below this is unshaded (NaN) on total accumulat
 SEASON_START_MD = (9, 30)
 SEASON_END_MD = (6, 1)
 
+# --- Snowfall Departure Color Curve Constants ---
+DIFF_BOUNDS = [
+    -60, -48, -42, -36, -24, -18, -12, -6, -3, -1, -0.5, -0.1,
+    0,
+    0.1, 0.5, 1, 3, 6, 12, 18, 24, 26, 42, 48, 60
+]
+DIFF_COLORS = [
+    "#dc2626",  # -60" to -48" (Red)
+    "#ea580c",  # -48" to -42" (Orange)
+    "#f97316",  # -42" to -36" (Orange)
+    "#fb923c",  # -36" to -24" (Orange)
+    "#543005",  # -24" to -18" (Brown)
+    "#7c3f08",  # -18" to -12" (Brown)
+    "#9c5714",  # -12" to -6"  (Brown)
+    "#bf7e38",  # -6"  to -3"  (Brown)
+    "#d9a76a",  # -3"  to -1"  (Brown)
+    "#e5be8d",  # -1"  to -0.5" (Light Brown)
+    "#edd0a8",  # -0.5" to -0.1" (Light Brown)
+    "#f5e2c6",  # -0.1" to 0" (Pale Light Brown)
+    "#ebf5ff",  # 0"   to 0.1" (Light Blue)
+    "#d6ebff",  # 0.1" to 0.5" (Light Blue)
+    "#badcff",  # 0.5" to 1.0" (Light Blue)
+    "#93c5fd",  # 1.0" to 3.0" (Blue)
+    "#60a5fa",  # 3.0" to 6.0" (Blue)
+    "#2563eb",  # 6.0" to 12.0" (Blue)
+    "#1e40af",  # 12.0" to 18.0" (Blue)
+    "#172554",  # 18.0" to 24.0" (Blue)
+    "#c084fc",  # 24.0" to 26.0" (Purple)
+    "#9333ea",  # 26.0" to 42.0" (Purple)
+    "#6b21a8",  # 42.0" to 48.0" (Purple)
+    "#f472b6",  # 48.0" to 60.0" (Pink)
+]
+DIFF_UNDER_COLOR = "#7f1d1d"  # < -60" (Dark Red)
+DIFF_OVER_COLOR = "#ff1493"   # > +60" (Hot Pink)
+
 # --- ACIS Station First-Snow Timing Constants ---
 MEASURABLE_THRESHOLD = 0.1
 ONE_INCH_THRESHOLD = 1.0
@@ -512,20 +547,34 @@ def plot_diff_map(data: np.ndarray, title: str, filename: str, label: str) -> No
     ax.add_feature(cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3)
     ax.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
 
-    brown_to_blue = mcolors.LinearSegmentedColormap.from_list(
-        "BrownBlue", ["#543005", "#8c510a", "#dfc27d", "#ffffff", "#9ecae1", "#2171b5", "#08306b"]
-    )
+    cmap_diff = mcolors.ListedColormap(DIFF_COLORS)
+    cmap_diff.set_under(DIFF_UNDER_COLOR)
+    cmap_diff.set_over(DIFF_OVER_COLOR)
+    norm_diff = mcolors.BoundaryNorm(DIFF_BOUNDS, ncolors=cmap_diff.N)
 
-    vmax = 24
-    norm = mcolors.TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax)
     mesh = ax.pcolormesh(
         ds_current["lon"], ds_current["lat"], data, transform=ccrs.PlateCarree(),
-        cmap=brown_to_blue, norm=norm, shading="auto", zorder=1
+        cmap=cmap_diff, norm=norm_diff, shading="auto", zorder=1
     )
 
-    ticks = [-24, -18, -12, -6, 0, 6, 12, 18, 24]
-    cbar = plt.colorbar(mesh, ax=ax, orientation="horizontal", pad=0.04, shrink=0.75, extend="both", ticks=ticks)
-    cbar.set_label(label, fontsize=11)
+    legend_bg = FancyBboxPatch(
+        (0.875, 0.045), 0.095, 0.895,
+        boxstyle="round,pad=0.008,rounding_size=0.01",
+        transform=ax.transAxes,
+        facecolor=(1.0, 1.0, 1.0, 0.50),
+        edgecolor=(0.5, 0.5, 0.5, 0.35),
+        linewidth=0.6,
+        zorder=4,
+    )
+    ax.add_patch(legend_bg)
+
+    cax = ax.inset_axes([0.905, 0.07, 0.022, 0.79], zorder=5)
+    cbar = fig.colorbar(
+        mesh, cax=cax, orientation="vertical",
+        extend="both", extendfrac=0.035, ticks=DIFF_BOUNDS, spacing="uniform"
+    )
+    cbar.ax.set_yticklabels([f'{b:g}"' for b in DIFF_BOUNDS], fontsize=6.5)
+    cax.set_title(label, fontsize=8.5, fontweight="bold", pad=10)
 
     plt.title(f"{title}\n(Accumulation: Sept 30 – {formatted_date})", fontsize=14, fontweight="bold", pad=12)
     plt.tight_layout()
@@ -557,9 +606,10 @@ for yr in range(START_YEAR, END_YEAR + 1):
             snow_diff_individual = np.where((snow_current > 0) | (snow_hist > 0), snow_diff_individual, np.nan)
             plot_diff_map(
                 snow_diff_individual,
-                f"NOHRSC Season-to-Date Snowfall Difference: {current_season_label} vs. {season_lbl}",
+                f"NOHRSC Season-to-Date Snowfall Difference: {current_season_label} vs. {season_lbl}\n"
+                f"[Brown/Orange/Red = Below {season_lbl} | Blue/Purple/Pink = Above {season_lbl}]",
                 f"snowfall_diff_2026_vs_{yr}.png",
-                f"Snowfall Difference (Inches)  [Brown = Below {season_lbl} | Blue = Above {season_lbl}]"
+                "Departure\n(in.)"
             )
 
 if not historical_arrays:
@@ -578,9 +628,10 @@ snow_anomaly = np.where((snow_current > 0) | (climo_mean_values > 0), snow_anoma
 
 plot_diff_map(
     snow_anomaly,
-    f"NOHRSC {current_season_label} Season-to-Date Snowfall vs. {climo_range} Mean",
+    f"NOHRSC {current_season_label} Season-to-Date Snowfall vs. {climo_range} Mean\n"
+    f"[Brown/Orange/Red = Below Average | Blue/Purple/Pink = Above Average]",
     "snowfall_anomaly_2026_vs_climo.png",
-    f"Snowfall Departure from {climo_range} Mean (Inches)  [Brown = Below Average | Blue = Above Average]"
+    "Departure\n(in.)"
 )
 
 # 3B. Percent of Normal (Season-to-Date)
