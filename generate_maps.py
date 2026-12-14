@@ -67,6 +67,11 @@ ONE_INCH_THRESHOLD = 1.0
 NEAR_RECORD_DAYS = 7
 CURRENT_SEASON_YEAR = 2026
 
+# Override benchmark starting season year (e.g., 1940 for the 1940/1941 season)
+STATION_MIN_SEASON_OVERRIDES = {
+    "KCAR": 1940,
+}
+
 # Major CONUS metropolitan areas ordered by population (highest first): (Name, lat, lon)
 MAJOR_CONUS_METROS = [
     ("New York", 40.7128, -74.0060),
@@ -1198,6 +1203,30 @@ def fetch_daily_snow(sid: str, start_date: str = "1900-07-01", end_date: str | N
         return json.loads(resp.read().decode("utf-8")).get("data", [])
 
 
+def has_excessive_missing_since_year(
+    rows: list,
+    start_year: int = 2024,
+    min_missing_days: int = 365,
+) -> tuple[bool, int]:
+    """
+    Returns (True, missing_count) if a station has at least `min_missing_days`
+    missing/unreported snow entries on or after `start_year-01-01` (calendar days).
+    """
+    missing_count = 0
+    cutoff_str = f"{start_year:04d}-01-01"
+
+    for item in rows:
+        if not item or len(item) < 2:
+            continue
+        date_str, val = item[0], item[1]
+        if not isinstance(date_str, str) or date_str < cutoff_str:
+            continue
+        if val in ("M", "S", "A", None, ""):
+            missing_count += 1
+
+    return missing_count >= min_missing_days, missing_count
+
+
 def get_station_benchmark_start_season(
     rows: list, bump_if_mid_season: bool = True
 ) -> tuple[int | None, str | None, int | None]:
@@ -1421,9 +1450,21 @@ def run_acis_station_trackers():
             print(f"Error fetching {city_label} ({sid}): {exc}")
             continue
 
+        is_too_missing, missing_days = has_excessive_missing_since_year(
+            rows, start_year=2024, min_missing_days=365
+        )
+        if is_too_missing:
+            print(
+                f"Omitting {city_label} ({sid}): {missing_days} missing calendar days since 2024-01-01"
+            )
+            continue
+
         benchmark_start, _, _ = get_station_benchmark_start_season(rows, bump_if_mid_season=True)
         if benchmark_start is None:
             continue
+
+        if sid in STATION_MIN_SEASON_OVERRIDES:
+            benchmark_start = STATION_MIN_SEASON_OVERRIDES[sid]
 
         meas_seasons = find_first_snow_by_season(
             rows, MEASURABLE_THRESHOLD, min_season_start=benchmark_start
