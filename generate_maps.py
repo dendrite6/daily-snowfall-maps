@@ -144,7 +144,7 @@ STATIONS = {
 
     # --- South Dakota ---
     "Sioux Falls, SD": ("KFSD", 43.5778, -96.7519),
-    "Rapid City, SD": ("KRAP", 44.0453, -103.0572),
+    "Rapid City, SD": ("UNRS2thr", 44.0453, -103.0572),
     "Aberdeen, SD": ("KABR", 45.4492, -98.4217),
     "Huron, SD": ("KHON", 44.3853, -98.2286),
     "Pierre, SD": ("KPIR", 44.3825, -100.2861),
