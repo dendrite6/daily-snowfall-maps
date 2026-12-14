@@ -155,7 +155,7 @@
         Snowfall Drought Update: <span id="record-low-pct">18.7%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: Boston, Detroit, Minneapolis–St. Paul, Pittsburgh, Cleveland</div>
     <p class="last-updated" id="update-timestamp">Website Last Updated: Loading...</p>
 
-    <!-- SECTION 1: 2026/2027 vs Climatological Mean -->
+    <!-- SECTION 1: Season-to-Date -->
     <div class="map-container">
         <h2>2026/2027 vs. Climatological Mean (2008/2009–2025/2026)</h2>
         <p id="climo-description">This map displays 2026/2027 season-to-date snowfall as a percentage of the 2008/2009–2025/2026 average.</p>
