@@ -28,15 +28,15 @@ SEASON_END_MD = (6, 1)
 
 # --- Snowfall Departure Color Curve Constants ---
 DIFF_BOUNDS = [
-    -60, -48, -42, -36, -24, -18, -12, -6, -3, -1, -0.5, -0.1,
+    -60, -48, -36, -30, -24, -18, -12, -6, -3, -1, -0.5, -0.1,
     0,
-    0.1, 0.5, 1, 3, 6, 12, 18, 24, 26, 42, 48, 60
+    0.1, 0.5, 1, 3, 6, 12, 18, 24, 30, 36, 48, 60
 ]
 DIFF_COLORS = [
     "#dc2626",  # -60" to -48" (Red)
-    "#ea580c",  # -48" to -42" (Orange)
-    "#f97316",  # -42" to -36" (Orange)
-    "#fb923c",  # -36" to -24" (Orange)
+    "#ea580c",  # -48" to -36" (Orange)
+    "#f97316",  # -36" to -30" (Orange)
+    "#fb923c",  # -30" to -24" (Orange)
     "#543005",  # -24" to -18" (Brown)
     "#7c3f08",  # -18" to -12" (Brown)
     "#9c5714",  # -12" to -6"  (Brown)
@@ -53,9 +53,9 @@ DIFF_COLORS = [
     "#2563eb",  # 6.0" to 12.0" (Blue)
     "#1e40af",  # 12.0" to 18.0" (Blue)
     "#172554",  # 18.0" to 24.0" (Blue)
-    "#c084fc",  # 24.0" to 26.0" (Purple)
-    "#9333ea",  # 26.0" to 42.0" (Purple)
-    "#6b21a8",  # 42.0" to 48.0" (Purple)
+    "#c084fc",  # 24.0" to 30.0" (Purple)
+    "#9333ea",  # 30.0" to 36.0" (Purple)
+    "#6b21a8",  # 36.0" to 48.0" (Purple)
     "#f472b6",  # 48.0" to 60.0" (Pink)
 ]
 DIFF_UNDER_COLOR = "#7f1d1d"  # < -60" (Dark Red)
