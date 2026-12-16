@@ -10,6 +10,7 @@ import xarray as xr
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
+import matplotlib.patheffects as pe
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch
 import matplotlib.dates as mdates
@@ -466,15 +467,16 @@ def build_season_md_list(ref_start_year: int = 2026) -> list[tuple[int, int]]:
     return days
 
 
-def find_record_low_metros(
+def find_top_record_metros(
     lats: np.ndarray,
     lons: np.ndarray,
     rec_map: np.ndarray,
     metros: list[tuple[str, float, float]],
+    record_value: int,
     radius_deg: float = 0.25,
     top_n: int = 5,
-) -> list[str]:
-    """Returns top N most populated metros whose nearby grid cells are in record low (-1)."""
+) -> list[tuple[str, float, float]]:
+    """Returns up to top_n most populated metros matching `record_value` (-1 or 1)."""
     lat_1d = np.asarray(lats).squeeze()
     lon_1d = np.asarray(lons).squeeze()
 
@@ -483,25 +485,51 @@ def find_record_low_metros(
     else:
         lat_grid, lon_grid = np.asarray(lats), np.asarray(lons)
 
-    matched_metros: list[str] = []
+    matched: list[tuple[str, float, float]] = []
     for city_name, c_lat, c_lon in metros:
         dist_sq = (lat_grid - c_lat) ** 2 + (lon_grid - c_lon) ** 2
         near_mask = dist_sq <= (radius_deg ** 2)
+        is_match = False
+
         if not np.any(near_mask):
             idx = np.unravel_index(np.argmin(dist_sq), dist_sq.shape)
             val = rec_map[idx]
-            if not np.isnan(val) and val == -1:
-                matched_metros.append(city_name)
+            if not np.isnan(val) and val == record_value:
+                is_match = True
         else:
             near_vals = rec_map[near_mask]
             valid_near = near_vals[~np.isnan(near_vals)]
-            if valid_near.size > 0 and np.mean(valid_near == -1) >= 0.5:
-                matched_metros.append(city_name)
+            if valid_near.size > 0 and np.mean(valid_near == record_value) >= 0.5:
+                is_match = True
 
-        if len(matched_metros) >= top_n:
-            break
+        if is_match:
+            matched.append((city_name, c_lat, c_lon))
+            if len(matched) >= top_n:
+                break
 
-    return matched_metros
+    return matched
+
+
+def _plot_transparent_bordered_circles(ax, metro_objs: list[tuple[str, float, float]]) -> None:
+    """Plots small unlabeled circles with transparent fill and a white stroke with dark edge."""
+    if not metro_objs:
+        return
+    scatter = ax.scatter(
+        [m[2] for m in metro_objs],
+        [m[1] for m in metro_objs],
+        s=42,
+        marker="o",
+        facecolor="none",
+        edgecolor="white",
+        linewidth=1.6,
+        transform=ccrs.PlateCarree(),
+        zorder=3,
+    )
+    scatter.set_path_effects([
+        pe.Stroke(linewidth=3.2, foreground="#0f172a"),
+        pe.Stroke(linewidth=1.8, foreground="white"),
+        pe.Normal(),
+    ])
 
 
 # 1. Determine target date (NOHRSC publishes 12Z data ~13-14 UTC; fallback 1 day if delayed)
@@ -970,14 +998,26 @@ else:
     pct_record_low = 0.0
     pct_record_high = 0.0
 
-top_5_low_metros = find_record_low_metros(
+top_5_low_metro_objs = find_top_record_metros(
     ds_current["lat"].values,
     ds_current["lon"].values,
     record_map,
     MAJOR_CONUS_METROS,
+    record_value=-1,
     radius_deg=0.25,
     top_n=5,
 )
+top_5_high_metro_objs = find_top_record_metros(
+    ds_current["lat"].values,
+    ds_current["lon"].values,
+    record_map,
+    MAJOR_CONUS_METROS,
+    record_value=1,
+    radius_deg=0.25,
+    top_n=5,
+)
+top_5_low_metros = [m[0] for m in top_5_low_metro_objs]
+top_5_high_metros = [m[0] for m in top_5_high_metro_objs]
 
 formatted_low_pct = f"{pct_record_low:.1f}%"
 metro_suffix = (
@@ -1032,6 +1072,9 @@ if np.any(high_mask):
         colors=["#006400"], linewidths=1.2, transform=ccrs.PlateCarree(), zorder=2
     )
 
+_plot_transparent_bordered_circles(ax, top_5_low_metro_objs)
+_plot_transparent_bordered_circles(ax, top_5_high_metro_objs)
+
 red_patch = mpatches.Patch(
     facecolor="#FF0055", edgecolor="#8B0000", linewidth=1.5,
     label=f"Record Low ({pct_record_low:.1f}% of CONUS)"
@@ -1040,11 +1083,33 @@ green_patch = mpatches.Patch(
     facecolor="#00FF66", edgecolor="#006400", linewidth=1.5,
     label=f"Record High ({pct_record_high:.1f}% of CONUS)"
 )
+legend_handles = [red_patch, green_patch]
+
+if top_5_low_metros or top_5_high_metros:
+    legend_handles.append(
+        Line2D([0], [0], color="none", label="Most Populated Metro Areas:")
+    )
+    if top_5_low_metros:
+        legend_handles.append(
+            Line2D(
+                [0], [0], marker="o", color="w",
+                label=f"Low: {', '.join(top_5_low_metros)}",
+                markerfacecolor="#FF0055", markeredgecolor="#8B0000", markersize=7,
+            )
+        )
+    if top_5_high_metros:
+        legend_handles.append(
+            Line2D(
+                [0], [0], marker="o", color="w",
+                label=f"High: {', '.join(top_5_high_metros)}",
+                markerfacecolor="#00FF66", markeredgecolor="#006400", markersize=7,
+            )
+        )
 
 legend = ax.legend(
-    handles=[red_patch, green_patch],
+    handles=legend_handles,
     loc="lower right",
-    fontsize=16,
+    fontsize=11 if (top_5_low_metros or top_5_high_metros) else 16,
     handlelength=2.0,
     handleheight=1.5,
     frameon=True,
