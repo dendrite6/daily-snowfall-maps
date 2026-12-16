@@ -1296,39 +1296,56 @@ def classify_station_status(
     today_order: int,
     current_season_year: int = CURRENT_SEASON_YEAR,
     window_days: int = NEAR_RECORD_DAYS,
-) -> tuple | None:
+) -> tuple[str, str, dict] | None:
     if benchmark_start_season is None:
         return None
 
-    hist_orders = [
-        v[0] for k, v in by_season.items()
+    hist_items = [
+        (k, v) for k, v in by_season.items()
         if benchmark_start_season <= k < current_season_year
     ]
-    if not hist_orders:
+    if not hist_items:
         return None
 
-    max_hist_order = max(hist_orders)
+    _, max_hist_entry = max(hist_items, key=lambda kv: kv[1][0])
+    max_hist_order = max_hist_entry[0]
+    prev_record_date = max_hist_entry[1]
+    por_label = f"{format_season(benchmark_start_season)}–{format_season(current_season_year - 1)}"
+
     curr_entry = by_season.get(current_season_year)
     bench_label = f"{benchmark_start_season}/{benchmark_start_season + 1}"
 
     if curr_entry is not None:
         if curr_entry[0] > max_hist_order:
+            record_info = {
+                "por_label": por_label,
+                "prev_record_date": prev_record_date,
+                "new_record_label": f"{curr_entry[1]} ({curr_entry[2]:g}\")",
+            }
             return (
                 "BROKEN",
                 f"First snow on {curr_entry[1]} ({curr_entry[2]}\") - BROKE RECORD (bench {bench_label})",
+                record_info,
             )
         days_before = max_hist_order - curr_entry[0]
         if 0 <= days_before <= window_days:
             return (
                 "PREV_WITHIN_7D",
                 f"First snow on {curr_entry[1]} ({days_before}d before {bench_label} record)",
+                {},
             )
         return None
 
     if today_order > max_hist_order:
+        record_info = {
+            "por_label": por_label,
+            "prev_record_date": prev_record_date,
+            "new_record_label": "next snow",
+        }
         return (
             "PAST_RECORD_NO_SNOW",
             f"Past {bench_label} historical latest (ord {max_hist_order} vs today {today_order}) with NO snow yet!",
+            record_info,
         )
 
     days_until = max_hist_order - today_order
@@ -1336,8 +1353,75 @@ def classify_station_status(
         return (
             "ENTERING_7D",
             f"No snow yet ({days_until}d until {bench_label} historical latest record)",
+            {},
         )
     return None
+
+
+def draw_bottom_right_records_table(ax, points: list):
+    """Draws a table in the bottom right for stations in 'BROKEN' or 'PAST_RECORD_NO_SNOW'."""
+    records_pts = [
+        p for p in points if p.get("status") in ("BROKEN", "PAST_RECORD_NO_SNOW")
+    ]
+    if not records_pts:
+        return
+
+    status_rank = {"BROKEN": 0, "PAST_RECORD_NO_SNOW": 1}
+    records_pts.sort(
+        key=lambda p: (status_rank.get(p["status"], 9), p.get("city", ""))
+    )
+
+    table_rows = []
+    row_statuses = []
+    for p in records_pts:
+        info = p.get("record_info", {})
+        city_short = p["city"].split(",")[0]
+        state_part = p["city"].split(",")[1].strip() if "," in p["city"] else ""
+        city_display = (
+            f"{city_short}, {state_part} ({p['sid']})"
+            if state_part
+            else f"{city_short} ({p['sid']})"
+        )
+        table_rows.append([
+            city_display,
+            info.get("por_label", ""),
+            info.get("prev_record_date", ""),
+            info.get("new_record_label", ""),
+        ])
+        row_statuses.append(p["status"])
+
+    col_labels = ["City (SID)", "POR", "Prev Record", "New Record"]
+    n_rows = len(table_rows)
+    row_height = min(0.036, 0.22 / max(n_rows, 1))
+    table_height = min(0.25, max(0.06, (n_rows + 1) * row_height))
+    y_bottom = 0.065
+
+    tbl = ax.table(
+        cellText=table_rows,
+        colLabels=col_labels,
+        colWidths=[0.17, 0.11, 0.095, 0.115],
+        bbox=[0.495, y_bottom, 0.49, table_height],
+        cellLoc="left",
+        colLoc="left",
+        zorder=7,
+    )
+    tbl.auto_set_font_size(False)
+    tbl.set_fontsize(7.2)
+
+    for (r_idx, c_idx), cell in tbl.get_celld().items():
+        cell.set_edgecolor("#0f172a")
+        cell.set_linewidth(0.6)
+        if r_idx == 0:
+            cell.set_facecolor("#1e293b")
+            cell.get_text().set_color("white")
+            cell.get_text().set_weight("bold")
+        else:
+            st = row_statuses[r_idx - 1]
+            bg_color = STATUS_COLORS.get(st, "white")
+            cell.set_facecolor(bg_color)
+            cell.get_text().set_color("white")
+            if c_idx == 3 and table_rows[r_idx - 1][3] == "next snow":
+                cell.get_text().set_fontstyle("italic")
 
 
 def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: str, out_filename: str):
@@ -1384,7 +1468,7 @@ def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: 
         )
 
     legend_handles = [
-        Line2D([0], [0], marker=marker_shape, color="w", label="Record Broken at date of first snow",
+        Line2D([0], [0], marker=marker_shape, color="w", label="Record Broken",
                markerfacecolor=STATUS_COLORS["BROKEN"], markeredgecolor="#0f172a",
                markersize=13 if marker_shape == "*" else 10),
         Line2D([0], [0], marker=marker_shape, color="w", label="Past Record Date, No Snow Yet",
@@ -1410,8 +1494,10 @@ def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: 
         title_fontsize=10,
     )
 
+    draw_bottom_right_records_table(ax, points)
+
     ax.text(
-        0.98, 0.02,
+        0.985, 0.015,
         "Data Source: RCC ACIS API | Dynamic Jul 1 POR Benchmark",
         transform=ax.transAxes,
         fontsize=8,
@@ -1419,7 +1505,7 @@ def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: 
         color="#475569",
         horizontalalignment="right",
         verticalalignment="bottom",
-        bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#e2e8f0", alpha=0.8, zorder=4),
+        bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#e2e8f0", alpha=0.85, zorder=8),
     )
 
     plt.title(
@@ -1478,10 +1564,24 @@ def run_acis_station_trackers():
 
         if meas_status:
             print(f"[Measurable | Bench Jul 1, {benchmark_start}] {city_label}: {meas_status[1]}")
-            meas_points.append({"city": city_label, "lat": lat, "lon": lon, "status": meas_status[0]})
+            meas_points.append({
+                "city": city_label,
+                "sid": sid,
+                "lat": lat,
+                "lon": lon,
+                "status": meas_status[0],
+                "record_info": meas_status[2],
+            })
         if one_in_status:
             print(f'[1-Inch | Bench Jul 1, {benchmark_start}] {city_label}: {one_in_status[1]}')
-            one_in_points.append({"city": city_label, "lat": lat, "lon": lon, "status": one_in_status[0]})
+            one_in_points.append({
+                "city": city_label,
+                "sid": sid,
+                "lat": lat,
+                "lon": lon,
+                "status": one_in_status[0],
+                "record_info": one_in_status[2],
+            })
 
     plot_snowfall_records_map(
         meas_points, "*", f"Measurable (>={MEASURABLE_THRESHOLD}\")", "latest_measurable_snow_tracker.png"
