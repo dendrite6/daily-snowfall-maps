@@ -1616,7 +1616,7 @@ def resolve_missing_threadex_sids(stations_dict: dict) -> dict:
 
 
 def fetch_daily_snow(
-    sid: str, start_date: str = "1800-07-01", end_date: str | None = None
+    sid: str, start_date: str = "1850-07-01", end_date: str | None = None
 ):
   if end_date is None:
     end_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -1654,6 +1654,7 @@ def has_excessive_missing_since_2024(
 def load_decoupled_rows(
     city_label: str,
     hist_sid: str,
+    current_season_year: int = CURRENT_SEASON_YEAR,
 ) -> tuple[list, list, str]:
   hist_rows = fetch_daily_snow(hist_sid)
   too_missing, missing_cnt = has_excessive_missing_since_2024(hist_rows)
@@ -1833,12 +1834,12 @@ def classify_station_status_decoupled(
       record_info = {
           "por_label": por_label,
           "prev_record_date": prev_record_date,
-          "new_record_label": f'{curr_entry[1]} ({curr_entry[2]:g}")',
+          "new_record_label": f"{curr_entry[1]} ({curr_entry[2]:g}\")",
       }
       return (
           "BROKEN",
-          f'First snow on {curr_entry[1]} ({curr_entry[2]}") - BROKE RECORD'
-          f" (bench {bench_label})",
+          f"First snow on {curr_entry[1]} ({curr_entry[2]}\") - BROKE RECORD"
+          f" (bench {bench_label}, POR {por_label})",
           record_info,
       )
     days_before = max_hist_order - curr_entry[0]
@@ -1860,7 +1861,7 @@ def classify_station_status_decoupled(
     return (
         "PAST_RECORD_NO_SNOW",
         f"Past {bench_label} historical latest (ord {max_hist_order} vs today"
-        f" {today_order}) with NO snow yet!",
+        f" {today_order}) with NO snow yet! (POR {por_label})",
         record_info,
     )
 
@@ -1937,7 +1938,7 @@ def draw_bottom_right_records_table(ax, points: list):
       bg_color = STATUS_COLORS.get(st, "white")
       cell.set_facecolor(bg_color)
       cell.get_text().set_color("white")
-      cell.get_text().set_weight("bold")
+      cell.get_text().set_weight("heavy")
       if c_idx == 3 and table_rows[r_idx - 1][3] == "next snow":
         cell.get_text().set_fontstyle("italic")
 
@@ -2118,7 +2119,15 @@ def run_acis_station_trackers(
       continue
 
     try:
-      hist_rows, recent_rows, recent_sid = load_decoupled_rows(city_label, sid)
+      hist_rows, recent_rows, recent_sid = load_decoupled_rows(
+          city_label, sid, CURRENT_SEASON_YEAR
+      )
+    except urllib.error.HTTPError as exc:
+      audit_counts["fetch_error"] += 1
+      print(
+          f"Error fetching {city_label} ({sid}): HTTP {exc.code} {exc.reason}"
+      )
+      continue
     except Exception as exc:
       audit_counts["fetch_error"] += 1
       print(f"Error fetching {city_label} ({sid}): {exc}")
@@ -2200,8 +2209,9 @@ def run_acis_station_trackers(
     if meas_status:
       audit_counts["plotted_measurable"] += 1
       print(
-          f"[Measurable | POR={por_start_season} (Bench {benchmark_start}) |"
-          f" Recent={recent_sid}] {city_label}: {meas_status[1]}"
+          f"[Measurable | POR={format_season(por_start_season)} (Bench"
+          f" {benchmark_start}) | Recent={recent_sid}] {city_label}:"
+          f" {meas_status[1]}"
       )
       meas_points.append({
           "city": city_label,
@@ -2214,8 +2224,9 @@ def run_acis_station_trackers(
     if one_in_status:
       audit_counts["plotted_1inch"] += 1
       print(
-          f"[1-Inch | POR={por_start_season} (Bench {benchmark_start}) |"
-          f" Recent={recent_sid}] {city_label}: {one_in_status[1]}"
+          f"[1-Inch | POR={format_season(por_start_season)} (Bench"
+          f" {benchmark_start}) | Recent={recent_sid}] {city_label}:"
+          f" {one_in_status[1]}"
       )
       one_in_points.append({
           "city": city_label,
