@@ -1471,7 +1471,7 @@ def draw_bottom_right_records_table(ax, points: list):
         zorder=7,
     )
     tbl.auto_set_font_size(False)
-    tbl.set_fontsize(7.2)
+    tbl.set_fontsize(7.5)
 
     for (r_idx, c_idx), cell in tbl.get_celld().items():
         cell.set_edgecolor("#0f172a")
@@ -1485,6 +1485,7 @@ def draw_bottom_right_records_table(ax, points: list):
             bg_color = STATUS_COLORS.get(st, "white")
             cell.set_facecolor(bg_color)
             cell.get_text().set_color("white")
+            cell.get_text().set_weight("bold")
             if c_idx == 3 and table_rows[r_idx - 1][3] == "next snow":
                 cell.get_text().set_fontstyle("italic")
 
