@@ -1616,7 +1616,7 @@ def resolve_missing_threadex_sids(stations_dict: dict) -> dict:
 
 
 def fetch_daily_snow(
-    sid: str, start_date: str = "1900-07-01", end_date: str | None = None
+    sid: str, start_date: str = "1800-07-01", end_date: str | None = None
 ):
   if end_date is None:
     end_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -1788,6 +1788,7 @@ def classify_station_status_decoupled(
     hist_sid: str,
     benchmark_start_season: int | None,
     today_order: int,
+    por_start_season: int | None = None,
     current_season_year: int = CURRENT_SEASON_YEAR,
     window_days: int = NEAR_RECORD_DAYS,
     max_missing_before_first_snow: int = MAX_MISSING_BEFORE_FIRST_SNOW,
@@ -1799,6 +1800,11 @@ def classify_station_status_decoupled(
   if benchmark_start_season is None:
     return None
 
+  effective_por_start = (
+      por_start_season
+      if por_start_season is not None
+      else benchmark_start_season
+  )
   excluded_set = STATION_EXCLUDED_SEASONS.get(hist_sid, set())
   valid_hist_items = []
   for yr, entry in sorted(hist_by_season.items()):
@@ -1817,7 +1823,7 @@ def classify_station_status_decoupled(
   _, max_hist_entry = max(valid_hist_items, key=lambda kv: kv[1][0])
   max_hist_order = max_hist_entry[0]
   prev_record_date = max_hist_entry[1]
-  por_label = f"{format_season(benchmark_start_season)}–{format_season(current_season_year - 1)}"
+  por_label = format_season(effective_por_start)
 
   curr_entry = recent_by_season.get(current_season_year)
   bench_label = f"{benchmark_start_season}/{benchmark_start_season + 1}"
@@ -2127,11 +2133,19 @@ def run_acis_station_trackers(
       )
       continue
 
-    benchmark_start, _, _ = get_station_benchmark_start_season(
-        hist_rows, bump_if_mid_season=True
+    benchmark_start, _, initial_season_start = (
+        get_station_benchmark_start_season(hist_rows, bump_if_mid_season=True)
     )
     if sid in STATION_MIN_SEASON_OVERRIDES:
       benchmark_start = STATION_MIN_SEASON_OVERRIDES[sid]
+      por_start_season = benchmark_start
+    else:
+      por_start_season = (
+          initial_season_start
+          if initial_season_start is not None
+          else benchmark_start
+      )
+
     if benchmark_start is None:
       audit_counts["no_benchmark"] += 1
       if verbose_audit:
@@ -2165,7 +2179,13 @@ def run_acis_station_trackers(
     )
 
     meas_status = classify_station_status_decoupled(
-        meas_hist, meas_recent, hist_rows, sid, benchmark_start, today_order
+        meas_hist,
+        meas_recent,
+        hist_rows,
+        sid,
+        benchmark_start,
+        today_order,
+        por_start_season=por_start_season,
     )
     one_in_status = classify_station_status_decoupled(
         one_in_hist,
@@ -2174,12 +2194,13 @@ def run_acis_station_trackers(
         sid,
         benchmark_start,
         today_order,
+        por_start_season=por_start_season,
     )
 
     if meas_status:
       audit_counts["plotted_measurable"] += 1
       print(
-          f"[Measurable | POR={sid} (Bench {benchmark_start}) |"
+          f"[Measurable | POR={por_start_season} (Bench {benchmark_start}) |"
           f" Recent={recent_sid}] {city_label}: {meas_status[1]}"
       )
       meas_points.append({
@@ -2193,7 +2214,7 @@ def run_acis_station_trackers(
     if one_in_status:
       audit_counts["plotted_1inch"] += 1
       print(
-          f"[1-Inch | POR={sid} (Bench {benchmark_start}) |"
+          f"[1-Inch | POR={por_start_season} (Bench {benchmark_start}) |"
           f" Recent={recent_sid}] {city_label}: {one_in_status[1]}"
       )
       one_in_points.append({
