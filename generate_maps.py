@@ -20,13 +20,34 @@ import xarray as xr
 
 START_YEAR = 2008
 END_YEAR = 2025
-CURRENT_SEASON_START = 2026
 M_TO_INCHES = 39.3701
 MIN_CLIMO_INCHES = 0.5  # Mask out trace-snow regions on % and percentile maps
 TRACE_THRESHOLD_INCHES = 0.01  # Below this is unshaded (NaN) on total accumulation maps
 
 SEASON_START_MD = (9, 30)
 SEASON_END_MD = (6, 1)
+
+
+def get_current_season_start_year(now_utc: datetime | None = None) -> int:
+  """Returns the winter season start year (July–Dec -> Y, Jan–Jun -> Y-1)."""
+  dt = now_utc or datetime.now(timezone.utc)
+  return dt.year if dt.month >= 7 else dt.year - 1
+
+
+def resolve_season_years(now_utc: datetime | None = None) -> tuple[int, int]:
+  """Resolves (CURRENT_SEASON_START, CURRENT_SEASON_YEAR) with env override."""
+  dt = now_utc or datetime.now(timezone.utc)
+  env_override = os.environ.get("SEASON_START_YEAR")
+  season_start = (
+      int(env_override)
+      if env_override
+      else get_current_season_start_year(dt)
+  )
+  return season_start, season_start
+
+
+now_utc = datetime.now(timezone.utc)
+CURRENT_SEASON_START, CURRENT_SEASON_YEAR = resolve_season_years(now_utc)
 
 # --- Snowfall Departure Color Curve Constants ---
 DIFF_BOUNDS = [
@@ -89,7 +110,6 @@ DIFF_OVER_COLOR = "#ff1493"  # > +60" (Hot Pink)
 MEASURABLE_THRESHOLD = 0.1
 ONE_INCH_THRESHOLD = 1.0
 NEAR_RECORD_DAYS = 7
-CURRENT_SEASON_YEAR = 2026
 MIN_MISSING_CALENDAR_DAYS_SINCE_2024 = 365
 MISSING_DATA_CUTOFF_DATE = "2024-01-01"
 MAX_MISSING_BEFORE_FIRST_SNOW = 2
@@ -316,8 +336,10 @@ def add_crisp_borders(ax, is_light_basemap: bool = False) -> None:
   )
 
 
-def format_season(start_year: int) -> str:
+def format_season(start_year: int | None) -> str:
   """Formats a winter season starting in start_year as 'YYYY/YYYY+1'."""
+  if start_year is None:
+    return "N/A"
   return f"{start_year}/{start_year + 1}"
 
 
@@ -376,7 +398,9 @@ def fetch_season_file(
   return local_path
 
 
-def build_season_md_list(ref_start_year: int = 2026) -> list[tuple[int, int]]:
+def build_season_md_list(
+    ref_start_year: int = CURRENT_SEASON_START,
+) -> list[tuple[int, int]]:
   """Returns sequential (month, day) pairs from Sept 30 through June 1 of ref_start_year + 1."""
   days: list[tuple[int, int]] = []
   curr = datetime(
@@ -462,7 +486,6 @@ def _plot_transparent_bordered_circles(
 
 
 # 1. Determine target date (NOHRSC publishes 12Z data ~13-14 UTC; fallback 1 day if delayed)
-now_utc = datetime.now(timezone.utc)
 candidate_dt = now_utc if now_utc.hour >= 14 else now_utc - timedelta(days=1)
 target_dt = clamp_to_season_window(candidate_dt)
 
@@ -610,7 +633,7 @@ for yr in range(START_YEAR, END_YEAR + 1):
               f" vs. {season_lbl}\n[Brown/Orange/Red = Below {season_lbl} |"
               f" Blue/Purple/Pink = Above {season_lbl}]"
           ),
-          f"snowfall_diff_2026_vs_{yr}.png",
+          f"snowfall_diff_{CURRENT_SEASON_START}_vs_{yr}.png",
           "Departure\n(in.)",
       )
 
@@ -639,7 +662,7 @@ plot_diff_map(
         f" {climo_range} Mean\n[Brown/Orange/Red = Below Average |"
         " Blue/Purple/Pink = Above Average]"
     ),
-    "snowfall_anomaly_2026_vs_climo.png",
+    f"snowfall_anomaly_{CURRENT_SEASON_START}_vs_climo.png",
     "Departure\n(in.)",
 )
 
@@ -744,9 +767,11 @@ plt.title(
     pad=12,
 )
 plt.tight_layout()
-plt.savefig("snowfall_pct_of_normal_2026.png", bbox_inches="tight")
+plt.savefig(
+    f"snowfall_pct_of_normal_{CURRENT_SEASON_START}.png", bbox_inches="tight"
+)
 plt.close(fig)
-print("Saved map: snowfall_pct_of_normal_2026.png")
+print(f"Saved map: snowfall_pct_of_normal_{CURRENT_SEASON_START}.png")
 
 # 3C. Snowfall Percentile (with 25th-75th diagonal hatching)
 valid_mask = ~np.isnan(hist_stack) & ~np.isnan(snow_current[None, :, :])
@@ -866,9 +891,11 @@ plt.title(
     pad=12,
 )
 plt.tight_layout()
-plt.savefig("snowfall_percentile_2026.png", bbox_inches="tight")
+plt.savefig(
+    f"snowfall_percentile_{CURRENT_SEASON_START}.png", bbox_inches="tight"
+)
 plt.close(fig)
-print("Saved map: snowfall_percentile_2026.png")
+print(f"Saved map: snowfall_percentile_{CURRENT_SEASON_START}.png")
 
 # 3D & 3E. Season-to-Date Total Snowfall & Climatological Mean
 bounds_acc_in = [
@@ -996,7 +1023,7 @@ plot_accumulation_map(
     ),
     title=f"NOHRSC {current_season_label} Season-to-Date Total Snowfall",
     subtitle=f"(Accumulation: Sept 30 – {formatted_date})",
-    out_filename="snowfall_2026_season_to_date.png",
+    out_filename=f"snowfall_{CURRENT_SEASON_START}_season_to_date.png",
 )
 
 plot_accumulation_map(
@@ -1007,7 +1034,7 @@ plot_accumulation_map(
         f"NOHRSC {climo_range} Climatological Mean Season-to-Date Snowfall"
     ),
     subtitle=f"(Accumulation: Sept 30 – {formatted_date})",
-    out_filename="snowfall_climo_mean_2008_2025.png",
+    out_filename=f"snowfall_climo_mean_{START_YEAR}_{END_YEAR}.png",
 )
 
 # 3F & 3G. Full-Season (Sept 30 – June 1) Climatology & % of Full-Season Normal
@@ -1353,7 +1380,7 @@ plt.close(fig)
 print("Saved map: snowfall_historical_records_conus.png")
 
 # 5. CONUS Full-Season Cumulative Snowfall Volume Tracker (Sept 30 – June 1)
-season_md_list = build_season_md_list(ref_start_year=2026)
+season_md_list = build_season_md_list(ref_start_year=CURRENT_SEASON_START)
 seasons_list = list(range(START_YEAR, END_YEAR + 1)) + [CURRENT_SEASON_START]
 vol_matrix = np.zeros((len(seasons_list), len(season_md_list)))
 target_idx = (
@@ -1391,7 +1418,7 @@ with warnings.catch_warnings():
   climo_mean = np.nanmean(hist_volumes, axis=0)
 
 plot_dates = [
-    datetime(calendar_year_for_season_month(2026, m), m, d)
+    datetime(calendar_year_for_season_month(CURRENT_SEASON_START, m), m, d)
     for m, d in season_md_list
 ]
 
