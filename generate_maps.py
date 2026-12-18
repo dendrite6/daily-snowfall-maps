@@ -289,6 +289,33 @@ CACHE_DIR = "nohrsc_cache"
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 
+def add_crisp_borders(ax, is_light_basemap: bool = False) -> None:
+  """Draws state, coastline, and border lines with optional halo for dark/saturated fills."""
+  state_color = "#475569" if is_light_basemap else "#1e293b"
+  state_lw = 0.85 if is_light_basemap else 0.95
+  halo_color = "none" if is_light_basemap else "#ffffff"
+
+  states = ax.add_feature(
+      cfeature.STATES,
+      edgecolor=state_color,
+      linewidth=state_lw,
+      facecolor="none",
+      zorder=3.2,
+  )
+  if halo_color != "none":
+    states.set_path_effects([
+        pe.Stroke(linewidth=1.8, foreground=halo_color, alpha=0.55),
+        pe.Normal(),
+    ])
+
+  ax.add_feature(
+      cfeature.COASTLINE, edgecolor="#0f172a", linewidth=1.1, zorder=3.3
+  )
+  ax.add_feature(
+      cfeature.BORDERS, edgecolor="#0f172a", linewidth=1.2, zorder=3.4
+  )
+
+
 def format_season(start_year: int) -> str:
   """Formats a winter season starting in start_year as 'YYYY/YYYY+1'."""
   return f"{start_year}/{start_year + 1}"
@@ -493,15 +520,11 @@ def plot_diff_map(
   ax.add_feature(
       cfeature.LAKES,
       facecolor="#dce9f5",
-      edgecolor="#888888",
-      linewidth=0.5,
+      edgecolor="#334155",
+      linewidth=0.7,
       zorder=2,
   )
-  ax.add_feature(cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3)
-  ax.add_feature(
-      cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3
-  )
-  ax.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
+  add_crisp_borders(ax, is_light_basemap=False)
 
   cmap_diff = mcolors.ListedColormap(DIFF_COLORS)
   cmap_diff.set_under(DIFF_UNDER_COLOR)
@@ -659,13 +682,11 @@ ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
 ax.add_feature(
     cfeature.LAKES,
     facecolor="#dce9f5",
-    edgecolor="#888888",
-    linewidth=0.5,
+    edgecolor="#334155",
+    linewidth=0.7,
     zorder=2,
 )
-ax.add_feature(cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3)
-ax.add_feature(cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3)
-ax.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
+add_crisp_borders(ax, is_light_basemap=False)
 
 mesh_pct = ax.pcolormesh(
     ds_current["lon"],
@@ -777,13 +798,11 @@ ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
 ax.add_feature(
     cfeature.LAKES,
     facecolor="#dce9f5",
-    edgecolor="#888888",
-    linewidth=0.5,
+    edgecolor="#334155",
+    linewidth=0.7,
     zorder=2,
 )
-ax.add_feature(cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3)
-ax.add_feature(cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3)
-ax.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
+add_crisp_borders(ax, is_light_basemap=False)
 
 mesh_pctl = ax.pcolormesh(
     ds_current["lon"],
@@ -931,19 +950,11 @@ def plot_accumulation_map(
   ax_acc.add_feature(
       cfeature.LAKES,
       facecolor="#dce9f5",
-      edgecolor="#888888",
-      linewidth=0.5,
+      edgecolor="#334155",
+      linewidth=0.7,
       zorder=2,
   )
-  ax_acc.add_feature(
-      cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3
-  )
-  ax_acc.add_feature(
-      cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3
-  )
-  ax_acc.add_feature(
-      cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3
-  )
+  add_crisp_borders(ax_acc, is_light_basemap=False)
 
   mesh_acc = ax_acc.pcolormesh(
       ds_current["lon"],
@@ -1067,19 +1078,11 @@ if full_season_arrays:
   ax_fpct.add_feature(
       cfeature.LAKES,
       facecolor="#dce9f5",
-      edgecolor="#888888",
-      linewidth=0.5,
+      edgecolor="#334155",
+      linewidth=0.7,
       zorder=2,
   )
-  ax_fpct.add_feature(
-      cfeature.STATES, edgecolor="#555555", linewidth=0.6, zorder=3
-  )
-  ax_fpct.add_feature(
-      cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3
-  )
-  ax_fpct.add_feature(
-      cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3
-  )
+  add_crisp_borders(ax_fpct, is_light_basemap=False)
 
   mesh_fpct = ax_fpct.pcolormesh(
       ds_current["lon"],
@@ -1226,13 +1229,11 @@ ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
 ax.add_feature(
     cfeature.LAKES,
     facecolor="#dce9f5",
-    edgecolor="#888888",
-    linewidth=0.5,
+    edgecolor="#334155",
+    linewidth=0.7,
     zorder=2,
 )
-ax.add_feature(cfeature.STATES, edgecolor="#777777", linewidth=0.6, zorder=3)
-ax.add_feature(cfeature.COASTLINE, edgecolor="#333333", linewidth=0.8, zorder=3)
-ax.add_feature(cfeature.BORDERS, edgecolor="#333333", linewidth=0.8, zorder=3)
+add_crisp_borders(ax, is_light_basemap=False)
 
 camp_colors = ["#FF0055", "#EAEAEA", "#00FF66"]
 record_cmap = mcolors.ListedColormap(camp_colors)
