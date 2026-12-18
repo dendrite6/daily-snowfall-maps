@@ -328,6 +328,10 @@
     </div>
 
     <script>
+        const SEASON_START_YEAR = 2026;
+        const CLIMO_START_YEAR = 2008;
+        const CLIMO_END_YEAR = 2025;
+
         const zoomTransforms = {
             'conus': 'scale(1) translate(0%, 0%)',
             'nw':    'scale(2.2) translate(22%, 18%)',
@@ -365,27 +369,27 @@
 
         const climoMapConfig = {
             'percent': {
-                src: 'snowfall_pct_of_normal_2026.png',
+                src: `snowfall_pct_of_normal_${SEASON_START_YEAR}.png`,
                 alt: '2026/2027 Season-to-Date Percent of Normal Snowfall Map',
                 desc: "This map displays 2026/2027 season-to-date snowfall as a percentage of the 2008/2009–2025/2026 average."
             },
             'departure': {
-                src: 'snowfall_anomaly_2026_vs_climo.png',
+                src: `snowfall_anomaly_${SEASON_START_YEAR}_vs_climo.png`,
                 alt: '2026/2027 vs Climatology Snowfall Departure Map',
                 desc: "This map displays the 2026/2027 season's departure (in inches) from the 2008/2009–2025/2026 average."
             },
             'percentile': {
-                src: 'snowfall_percentile_2026.png',
+                src: `snowfall_percentile_${SEASON_START_YEAR}.png`,
                 alt: '2026/2027 Season-to-Date Snowfall Percentile Map',
                 desc: "This map ranks 2026/2027 season-to-date snowfall by historical percentile relative to 2008/2009–2025/2026."
             },
             'season_26_27': {
-                src: 'snowfall_2026_season_to_date.png',
+                src: `snowfall_${SEASON_START_YEAR}_season_to_date.png`,
                 alt: '2026/2027 Season-to-Date Total Snowfall Map',
                 desc: "This map displays total accumulated snowfall since September 30 for the 2026/2027 season."
             },
             'climo_mean': {
-                src: 'snowfall_climo_mean_2008_2025.png',
+                src: `snowfall_climo_mean_${CLIMO_START_YEAR}_${CLIMO_END_YEAR}.png`,
                 alt: '2008/2009–2025/2026 Climatological Mean Season-to-Date Snowfall Map',
                 desc: "This map displays average accumulated snowfall since September 30 across the 2008/2009–2025/2026 historical baseline."
             },
@@ -484,8 +488,15 @@
             const selectedYear = selectEl.value;
             const label = seasonLabels[selectedYear] || selectedYear;
 
-            imgEl.src = withCacheBust(`snowfall_diff_2026_vs_${selectedYear}.png`);
+            imgEl.src = withCacheBust(`snowfall_diff_${SEASON_START_YEAR}_vs_${selectedYear}.png`);
             imgEl.alt = `2026/2027 vs ${label} Snowfall Comparison Map`;
+        }
+
+        function syncInitialAssets() {
+            updateClimoMap();
+            updateRecordsMap();
+            updateFullSeasonMap();
+            updateComparisonMap();
         }
 
         function createSnowflakes() {
@@ -522,6 +533,7 @@
                 timestampEl.innerText = "Website Last Updated: Just now";
             }
         }
+        syncInitialAssets();
         setLastUpdated();
     </script>
 </body>
