@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 import warnings
@@ -26,6 +27,8 @@ TRACE_THRESHOLD_INCHES = 0.01  # Below this is unshaded (NaN) on total accumulat
 
 SEASON_START_MD = (9, 30)
 SEASON_END_MD = (6, 1)
+
+SID_CACHE_PATH = "threadex_sid_cache.json"
 
 
 def get_current_season_start_year(now_utc: datetime | None = None) -> int:
@@ -1535,7 +1538,7 @@ def season_day_order_from_mmdd(mm_dd: str) -> int:
 
 
 def fetch_state_threadex_candidates(
-    state: str, elem: str = "snow"
+    state: str, elem: str = "snow", retries: int = 3, timeout: int = 50
 ) -> list[dict]:
   payload = {
       "sids": ["thr"],
@@ -1543,13 +1546,26 @@ def fetch_state_threadex_candidates(
       "elems": [elem],
       "meta": ["name", "state", "sids", "valid_daterange"],
   }
-  req = urllib.request.Request(
-      "https://data.rcc-acis.org/StnMeta",
-      data=json.dumps(payload).encode("utf-8"),
-      headers={"Content-Type": "application/json"},
-  )
-  with urllib.request.urlopen(req, timeout=25) as resp:
-    raw_meta = json.loads(resp.read().decode("utf-8")).get("meta", [])
+  data_bytes = json.dumps(payload).encode("utf-8")
+  last_exc = None
+  raw_meta = []
+
+  for attempt in range(retries):
+    try:
+      req = urllib.request.Request(
+          "https://data.rcc-acis.org/StnMeta",
+          data=data_bytes,
+          headers={"Content-Type": "application/json"},
+      )
+      with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw_meta = json.loads(resp.read().decode("utf-8")).get("meta", [])
+      break
+    except Exception as exc:
+      last_exc = exc
+      if attempt < retries - 1:
+        time.sleep(2 * (2**attempt))
+      else:
+        raise last_exc
 
   candidates = []
   for entry in raw_meta:
@@ -1591,19 +1607,47 @@ def _normalize_place_tokens(text: str) -> set[str]:
   return {w for w in cleaned.split() if len(w) > 1 and w not in stopwords}
 
 
+def _load_sid_cache() -> dict[str, str]:
+  if not os.path.exists(SID_CACHE_PATH):
+    return {}
+  try:
+    with open(SID_CACHE_PATH, "r", encoding="utf-8") as f:
+      data = json.load(f)
+    return data if isinstance(data, dict) else {}
+  except Exception:
+    return {}
+
+
+def _save_sid_cache(cache: dict[str, str]) -> None:
+  try:
+    with open(SID_CACHE_PATH, "w", encoding="utf-8") as f:
+      json.dump(cache, f, indent=2, sort_keys=True)
+  except Exception as exc:
+    print(f"Warning: could not write {SID_CACHE_PATH}: {exc}")
+
+
 def resolve_missing_threadex_sids(stations_dict: dict) -> dict:
   resolved = {}
+  sid_cache = _load_sid_cache()
+  cache_updated = False
   missing_by_state = defaultdict(list)
 
   for city_label, (sid, lat, lon) in stations_dict.items():
-    resolved[city_label] = (sid, lat, lon)
     if sid is None or (
         isinstance(sid, str) and sid.startswith("TODO_CONFIRM_THR_SID")
     ):
+      cached_sid = sid_cache.get(city_label)
+      if cached_sid:
+        resolved[city_label] = (cached_sid, lat, lon)
+        print(f"Cached {city_label} -> {cached_sid}")
+        continue
+      resolved[city_label] = (sid, lat, lon)
       state_code = (
           city_label.split(",")[-1].strip() if "," in city_label else ""
       )
       missing_by_state[state_code].append((city_label, lat, lon))
+    else:
+      resolved[city_label] = (sid, lat, lon)
 
   for state_code, items in missing_by_state.items():
     if len(state_code) != 2:
@@ -1633,12 +1677,17 @@ def resolve_missing_threadex_sids(stations_dict: dict) -> dict:
 
       if best_sid and best_score >= 1:
         resolved[city_label] = (best_sid, lat, lon)
+        sid_cache[city_label] = best_sid
+        cache_updated = True
         print(f"Resolved {city_label} -> {best_sid} ({best_name})")
       else:
         print(
             f"Unresolved {city_label}: no confident ThreadEx match in"
             f" {state_code}"
         )
+
+  if cache_updated:
+    _save_sid_cache(sid_cache)
 
   return resolved
 
