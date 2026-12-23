@@ -152,7 +152,7 @@
     <h1>CONUS Seasonal Snowfall Tracker</h1>
 
     <div class="drought-banner" id="drought-banner">
-        Snowfall Drought Update: <span id="record-low-pct">14.6%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: Minneapolis–St. Paul, Milwaukee, Buffalo, Rochester, Omaha</div>
+        Snowfall Drought Update: <span id="record-low-pct">12.9%</span> of CONUS with Record Low Snowfall-to-Date — Top metro areas in record low: Minneapolis–St. Paul, Milwaukee, Buffalo, Rochester, Omaha</div>
     <p class="last-updated" id="update-timestamp">Website Last Updated: Loading...</p>
 
     <!-- SECTION 1: Season-to-Date -->
