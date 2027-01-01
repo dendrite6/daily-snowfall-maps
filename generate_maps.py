@@ -29,6 +29,12 @@ SEASON_START_MD = (9, 30)
 SEASON_END_MD = (6, 1)
 
 SID_CACHE_PATH = "threadex_sid_cache.json"
+DEPARTURE_BOUNDS = [0.1, 1, 3, 6, 12, 18, 24, 36, 48]
+
+# Uniform basemap colors across all maps
+BASEMAP_LAND_COLOR = "#f1f5f9"
+BASEMAP_WATER_COLOR = "#e2e8f0"
+BASEMAP_LAKE_EDGE_COLOR = "#334155"
 
 
 def get_current_season_start_year(now_utc: datetime | None = None) -> int:
@@ -292,6 +298,43 @@ CACHE_DIR = "nohrsc_cache"
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 
+def add_uniform_basemap(
+    ax,
+    lake_linewidth: float = 0.7,
+    is_light_basemap: bool = True,
+) -> None:
+    """Applies identical land, ocean, lake, state, coastline, and border styling."""
+    ax.add_feature(cfeature.LAND, facecolor=BASEMAP_LAND_COLOR, zorder=0)
+    ax.add_feature(cfeature.OCEAN, facecolor=BASEMAP_WATER_COLOR, zorder=0)
+    ax.add_feature(
+        cfeature.LAKES,
+        facecolor=BASEMAP_WATER_COLOR,
+        edgecolor=BASEMAP_LAKE_EDGE_COLOR,
+        linewidth=lake_linewidth,
+        zorder=2,
+    )
+
+    state_color = "#475569" if is_light_basemap else "#1e293b"
+    state_lw = 0.85 if is_light_basemap else 0.95
+    halo_color = "none" if is_light_basemap else "#ffffff"
+
+    states = ax.add_feature(
+        cfeature.STATES,
+        edgecolor=state_color,
+        linewidth=state_lw,
+        facecolor="none",
+        zorder=3.2,
+    )
+    if halo_color != "none":
+        states.set_path_effects([
+            pe.Stroke(linewidth=1.8, foreground=halo_color, alpha=0.55),
+            pe.Normal(),
+        ])
+
+    ax.add_feature(cfeature.COASTLINE, edgecolor="#0f172a", linewidth=1.1, zorder=3.3)
+    ax.add_feature(cfeature.BORDERS, edgecolor="#0f172a", linewidth=1.2, zorder=3.4)
+
+
 def add_crisp_borders(ax, is_light_basemap: bool = False) -> None:
     """Draws state, coastline, and border lines with optional halo for dark/saturated fills."""
     state_color = "#475569" if is_light_basemap else "#1e293b"
@@ -446,6 +489,173 @@ def _plot_transparent_bordered_circles(ax, metro_objs: list[tuple[str, float, fl
     ])
 
 
+def find_metro_record_departures(
+    lats: np.ndarray,
+    lons: np.ndarray,
+    record_map: np.ndarray,
+    signed_departure: np.ndarray,
+    metros: list[tuple[str, float, float]],
+    record_value: int,
+    radius_deg: float = 0.25,
+) -> list[tuple[str, float, float, float]]:
+    """Returns (city_name, lat, lon, departure_inches) for metros matching `record_value`."""
+    lat_1d = np.asarray(lats).squeeze()
+    lon_1d = np.asarray(lons).squeeze()
+
+    if lat_1d.ndim == 1 and lon_1d.ndim == 1:
+        lon_grid, lat_grid = np.meshgrid(lon_1d, lat_1d)
+    else:
+        lat_grid, lon_grid = np.asarray(lats), np.asarray(lons)
+
+    matches: list[tuple[str, float, float, float]] = []
+    for city_name, c_lat, c_lon in metros:
+        dist_sq = (lat_grid - c_lat) ** 2 + (lon_grid - c_lon) ** 2
+        near_mask = dist_sq <= (radius_deg ** 2)
+
+        if not np.any(near_mask):
+            idx = np.unravel_index(np.argmin(dist_sq), dist_sq.shape)
+            val = record_map[idx]
+            if not np.isnan(val) and val == record_value and not np.isnan(signed_departure[idx]):
+                matches.append((city_name, c_lat, c_lon, float(signed_departure[idx])))
+        else:
+            near_rec = record_map[near_mask]
+            valid_rec = near_rec[~np.isnan(near_rec)]
+            if valid_rec.size > 0 and np.mean(valid_rec == record_value) >= 0.5:
+                matching_mask = near_mask & (record_map == record_value) & (~np.isnan(signed_departure))
+                if np.any(matching_mask):
+                    dep_val = float(np.nanmean(signed_departure[matching_mask]))
+                    matches.append((city_name, c_lat, c_lon, dep_val))
+
+    return matches
+
+
+def extract_extreme_point(
+    lons: np.ndarray,
+    lats: np.ndarray,
+    signed_departure: np.ndarray,
+    mode: str,
+) -> tuple[float, float, float] | None:
+    if np.all(np.isnan(signed_departure)):
+        return None
+    flat_idx = int(np.nanargmax(signed_departure) if mode == "max" else np.nanargmin(signed_departure))
+    idx = np.unravel_index(flat_idx, signed_departure.shape)
+    val = float(signed_departure[idx])
+
+    lon_arr = np.asarray(lons)
+    lat_arr = np.asarray(lats)
+    if lon_arr.ndim == 1 and lat_arr.ndim == 1:
+        pt_lon = float(lon_arr[idx[1]])
+        pt_lat = float(lat_arr[idx[0]])
+    else:
+        pt_lon = float(lon_arr[idx])
+        pt_lat = float(lat_arr[idx])
+    return val, pt_lat, pt_lon
+
+
+def find_nearest_state_fallback(lon: float, lat: float) -> str:
+    fallback_centroids = [
+        ("Maine", -69.2, 45.3), ("New Hampshire", -71.6, 43.7), ("Vermont", -72.7, 44.0),
+        ("Massachusetts", -71.8, 42.3), ("Rhode Island", -71.5, 41.7), ("Connecticut", -72.7, 41.6),
+        ("New York", -75.5, 43.0), ("New Jersey", -74.5, 40.2), ("Pennsylvania", -77.7, 40.9),
+        ("Delaware", -75.5, 39.0), ("Maryland", -76.7, 39.0), ("Virginia", -78.6, 37.5),
+        ("West Virginia", -80.6, 38.6), ("North Carolina", -79.8, 35.5), ("South Carolina", -80.9, 33.8),
+        ("Georgia", -83.4, 32.7), ("Florida", -81.7, 28.1), ("Alabama", -86.8, 32.8),
+        ("Mississippi", -89.7, 32.7), ("Tennessee", -86.3, 35.8), ("Kentucky", -85.3, 37.5),
+        ("Ohio", -82.8, 40.4), ("Indiana", -86.2, 40.0), ("Illinois", -89.2, 40.0),
+        ("Michigan", -85.4, 44.3), ("Wisconsin", -89.8, 44.6), ("Minnesota", -94.3, 46.3),
+        ("Iowa", -93.5, 42.1), ("Missouri", -92.5, 38.4), ("Arkansas", -92.4, 34.8),
+        ("Louisiana", -91.9, 31.0), ("Oklahoma", -97.5, 35.6), ("Texas", -99.3, 31.5),
+        ("Kansas", -98.4, 38.5), ("Nebraska", -99.9, 41.5), ("South Dakota", -100.2, 44.4),
+        ("North Dakota", -100.5, 47.4), ("Montana", -109.6, 47.0), ("Wyoming", -107.5, 43.0),
+        ("Colorado", -105.5, 39.0), ("New Mexico", -106.1, 34.4), ("Arizona", -111.7, 34.3),
+        ("Utah", -111.7, 39.3), ("Nevada", -116.6, 39.3), ("Idaho", -114.6, 44.4),
+        ("Washington", -120.5, 47.4), ("Oregon", -120.6, 43.9), ("California", -119.7, 37.2),
+    ]
+    best_name, best_dist = "Unknown", float("inf")
+    for name, c_lon, c_lat in fallback_centroids:
+        d = (lon - c_lon) ** 2 + (lat - c_lat) ** 2
+        if d < best_dist:
+            best_dist = d
+            best_name = name
+    return best_name
+
+
+def plot_single_record_departure_map(
+    lons: np.ndarray,
+    lats: np.ndarray,
+    values_in: np.ndarray,
+    colors: list[str],
+    over_color: str,
+    title: str,
+    cbar_title: str,
+    out_filename: str,
+    metro_objs: list[tuple[str, float, float, float]] | None = None,
+    callout_text: str | None = None,
+) -> None:
+    proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
+    fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=200)
+    ax.set_extent([-125, -63.5, 24, 50], crs=ccrs.PlateCarree())
+    add_uniform_basemap(ax, lake_linewidth=0.7, is_light_basemap=True)
+
+    cmap = mcolors.ListedColormap(colors)
+    cmap.set_bad(alpha=0.0)
+    cmap.set_over(over_color)
+    norm = mcolors.BoundaryNorm(DEPARTURE_BOUNDS, ncolors=cmap.N)
+
+    mesh = ax.pcolormesh(
+        lons, lats, values_in,
+        transform=ccrs.PlateCarree(), cmap=cmap, norm=norm, shading="auto", zorder=1
+    )
+
+    if metro_objs:
+        _plot_transparent_bordered_circles(ax, [(m[0], m[1], m[2]) for m in metro_objs])
+
+    legend_bg = FancyBboxPatch(
+        (0.875, 0.045), 0.095, 0.895,
+        boxstyle="round,pad=0.008,rounding_size=0.01",
+        transform=ax.transAxes,
+        facecolor=(1.0, 1.0, 1.0, 0.55),
+        edgecolor=(0.5, 0.5, 0.5, 0.35),
+        linewidth=0.6,
+        zorder=4,
+    )
+    ax.add_patch(legend_bg)
+
+    cax = ax.inset_axes([0.905, 0.07, 0.022, 0.79], zorder=5)
+    cbar = fig.colorbar(
+        mesh, cax=cax, orientation="vertical",
+        extend="max", extendfrac=0.045, ticks=DEPARTURE_BOUNDS, spacing="uniform"
+    )
+    cbar.ax.set_yticklabels([f'{b:g}"' for b in DEPARTURE_BOUNDS], fontsize=7.5)
+    cax.set_title(cbar_title, fontsize=8.5, fontweight="bold", pad=10)
+
+    if callout_text:
+        ax.text(
+            0.02, 0.03,
+            callout_text,
+            transform=ax.transAxes,
+            fontsize=8.8,
+            fontweight="bold",
+            color="#0f172a",
+            ha="left",
+            va="bottom",
+            zorder=10,
+            bbox=dict(
+                boxstyle="round,pad=0.35",
+                facecolor="white",
+                edgecolor="#334155",
+                linewidth=0.9,
+                alpha=0.94,
+            ),
+        )
+
+    plt.title(title, fontsize=13.5, fontweight="bold", pad=12)
+    plt.tight_layout()
+    plt.savefig(out_filename, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved map: {out_filename}")
+
+
 # 1. Determine target date (NOHRSC publishes 12Z data ~13-14 UTC; fallback 1 day if delayed)
 candidate_dt = now_utc if now_utc.hour >= 14 else now_utc - timedelta(days=1)
 target_dt = clamp_to_season_window(candidate_dt)
@@ -485,11 +695,7 @@ def plot_diff_map(data: np.ndarray, title: str, filename: str, label: str) -> No
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=150)
     ax.set_extent([-125, -63.5, 24, 50], crs=ccrs.PlateCarree())
-
-    ax.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
-    ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
-    ax.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#334155", linewidth=0.7, zorder=2)
-    add_crisp_borders(ax, is_light_basemap=False)
+    add_uniform_basemap(ax, lake_linewidth=0.7, is_light_basemap=True)
 
     cmap_diff = mcolors.ListedColormap(DIFF_COLORS)
     cmap_diff.set_under(DIFF_UNDER_COLOR)
@@ -600,10 +806,7 @@ norm_pct = mcolors.BoundaryNorm(bounds_pct, ncolors=cmap_pct.N)
 proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
 fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=150)
 ax.set_extent([-125, -63.5, 24, 50], crs=ccrs.PlateCarree())
-ax.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
-ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
-ax.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#334155", linewidth=0.7, zorder=2)
-add_crisp_borders(ax, is_light_basemap=False)
+add_uniform_basemap(ax, lake_linewidth=0.7, is_light_basemap=True)
 
 mesh_pct = ax.pcolormesh(
     ds_current["lon"], ds_current["lat"], pct_of_normal,
@@ -678,10 +881,7 @@ norm_pctl = mcolors.BoundaryNorm(bounds_pctl, ncolors=cmap_pctl.N, clip=True)
 proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
 fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=300)
 ax.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
-ax.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
-ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
-ax.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#334155", linewidth=0.7, zorder=2)
-add_crisp_borders(ax, is_light_basemap=False)
+add_uniform_basemap(ax, lake_linewidth=0.7, is_light_basemap=True)
 
 mesh_pctl = ax.pcolormesh(
     ds_current["lon"], ds_current["lat"], snow_percentile,
@@ -748,10 +948,7 @@ def plot_accumulation_map(data_inches: np.ndarray, title: str, subtitle: str, ou
     proj_acc = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig_acc, ax_acc = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj_acc}, dpi=150)
     ax_acc.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
-    ax_acc.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
-    ax_acc.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
-    ax_acc.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#334155", linewidth=0.7, zorder=2)
-    add_crisp_borders(ax_acc, is_light_basemap=False)
+    add_uniform_basemap(ax_acc, lake_linewidth=0.7, is_light_basemap=True)
 
     mesh_acc = ax_acc.pcolormesh(
         ds_current["lon"], ds_current["lat"], data_inches,
@@ -831,10 +1028,7 @@ if full_season_arrays:
     proj_fpct = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig_fpct, ax_fpct = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj_fpct}, dpi=150)
     ax_fpct.set_extent([-125, -63.5, 24, 50], crs=ccrs.PlateCarree())
-    ax_fpct.add_feature(cfeature.LAND, facecolor="#f4f4f4", zorder=0)
-    ax_fpct.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
-    ax_fpct.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#334155", linewidth=0.7, zorder=2)
-    add_crisp_borders(ax_fpct, is_light_basemap=False)
+    add_uniform_basemap(ax_fpct, lake_linewidth=0.7, is_light_basemap=True)
 
     mesh_fpct = ax_fpct.pcolormesh(
         ds_current["lon"], ds_current["lat"], pct_of_full_normal,
@@ -884,11 +1078,14 @@ with warnings.catch_warnings():
     hist_max = np.nanmax(hist_stack, axis=0)
     hist_min = np.nanmin(hist_stack, axis=0)
 
+is_record_high = (snow_current > hist_max) & (snow_current > 0)
+is_record_low = (snow_current < hist_min) & (hist_max > 0)
+
 record_map = np.zeros_like(snow_current)
 has_snow_history = (hist_max > 0) | (snow_current > 0)
 
-record_map = np.where((snow_current > hist_max) & (snow_current > 0), 1, record_map)
-record_map = np.where((snow_current < hist_min) & (hist_max > 0), -1, record_map)
+record_map = np.where(is_record_high, 1, record_map)
+record_map = np.where(is_record_low, -1, record_map)
 record_map = np.where(~has_snow_history, np.nan, record_map)
 
 valid_land_mask = ~np.isnan(record_map)
@@ -946,10 +1143,7 @@ for html_file in ("README.md", "index.html"):
 proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
 fig, ax = plt.subplots(figsize=(14, 8), subplot_kw={"projection": proj}, dpi=300)
 ax.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
-ax.add_feature(cfeature.LAND, facecolor="#f5f5f5", zorder=0)
-ax.add_feature(cfeature.OCEAN, facecolor="#dce9f5", zorder=0)
-ax.add_feature(cfeature.LAKES, facecolor="#dce9f5", edgecolor="#334155", linewidth=0.7, zorder=2)
-add_crisp_borders(ax, is_light_basemap=False)
+add_uniform_basemap(ax, lake_linewidth=0.7, is_light_basemap=True)
 
 camp_colors = ["#FF0055", "#EAEAEA", "#00FF66"]
 record_cmap = mcolors.ListedColormap(camp_colors)
@@ -1030,6 +1224,90 @@ plt.tight_layout()
 plt.savefig("snowfall_historical_records_conus.png", bbox_inches="tight")
 plt.close(fig)
 print("Saved map: snowfall_historical_records_conus.png")
+
+# 4B. Active Grid Record Departures (Record High above climo max & Record Low below climo min)
+signed_high_dep = np.where(is_record_high, snow_current - hist_max, np.nan)
+signed_low_dep = np.where(is_record_low, snow_current - hist_min, np.nan)
+
+high_departure_mag = np.where(is_record_high, signed_high_dep, np.nan)
+low_departure_mag = np.where(is_record_low, np.abs(signed_low_dep), np.nan)
+
+high_metros_dep = find_metro_record_departures(
+    ds_current["lat"].values, ds_current["lon"].values, record_map, signed_high_dep, MAJOR_CONUS_METROS, record_value=1
+)
+low_metros_dep = find_metro_record_departures(
+    ds_current["lat"].values, ds_current["lon"].values, record_map, signed_low_dep, MAJOR_CONUS_METROS, record_value=-1
+)
+
+print("Major metros in RECORD HIGH:")
+for city, _, _, dep in high_metros_dep or [("None", 0, 0, 0)]:
+    print(f"  - {city}: +{dep:.1f}\"" if city != "None" else "  - None")
+
+print("Major metros in RECORD LOW:")
+for city, _, _, dep in low_metros_dep or [("None", 0, 0, 0)]:
+    print(f"  - {city}: {dep:.1f}\"" if city != "None" else "  - None")
+
+max_ext = extract_extreme_point(ds_current["lon"].values, ds_current["lat"].values, signed_high_dep, "max")
+min_ext = extract_extreme_point(ds_current["lon"].values, ds_current["lat"].values, signed_low_dep, "min")
+
+if max_ext:
+    max_state = find_nearest_state_fallback(max_ext[2], max_ext[1])
+    max_lines = [f"Highest Max Departure: +{max_ext[0]:.1f}\" ({max_state})"]
+    if high_metros_dep:
+        max_lines.append("Metros: " + ", ".join(f"{c} (+{d:.1f}\")" for c, _, _, d in high_metros_dep))
+    max_callout = "\n".join(max_lines)
+else:
+    max_callout = "Highest Max Departure: None"
+
+if min_ext:
+    min_state = find_nearest_state_fallback(min_ext[2], min_ext[1])
+    min_lines = [f"Lowest Min Departure: {min_ext[0]:.1f}\" ({min_state})"]
+    if low_metros_dep:
+        min_lines.append("Metros: " + ", ".join(f"{c} ({d:.1f}\")" for c, _, _, d in low_metros_dep))
+    min_callout = "\n".join(min_lines)
+else:
+    min_callout = "Lowest Min Departure: None"
+
+high_colors = [
+    "#bbf7d0", "#86efac", "#4ade80", "#22c55e",
+    "#0284c7", "#1d4ed8", "#6d28d9", "#db2777",
+]
+low_colors = [
+    "#b08968", "#8c510a", "#6f3b08", "#4d2604",
+    "#f97316", "#ea580c", "#dc2626", "#b91c1c",
+]
+
+plot_single_record_departure_map(
+    lons=ds_current["lon"].values,
+    lats=ds_current["lat"].values,
+    values_in=high_departure_mag,
+    colors=high_colors,
+    over_color="#831843",
+    title=(
+        f"NOHRSC {current_season_label} Season-to-Date Snowfall Record-High"
+        f" Departure vs. {climo_range}\n(Accumulation: Sept 30 – {formatted_date})"
+    ),
+    cbar_title="Above\nClimo Max\n(in.)",
+    out_filename="snowfall_record_high_departure_conus.png",
+    metro_objs=high_metros_dep,
+    callout_text=max_callout,
+)
+
+plot_single_record_departure_map(
+    lons=ds_current["lon"].values,
+    lats=ds_current["lat"].values,
+    values_in=low_departure_mag,
+    colors=low_colors,
+    over_color="#7f1d1d",
+    title=(
+        f"NOHRSC {current_season_label} Season-to-Date Snowfall Record-Low"
+        f" Departure vs. {climo_range}\n(Accumulation: Sept 30 – {formatted_date})"
+    ),
+    cbar_title="Below\nClimo Min\n(in.)",
+    out_filename="snowfall_record_low_departure_conus.png",
+    metro_objs=low_metros_dep,
+    callout_text=min_callout,
+)
 
 # 5. CONUS Full-Season Cumulative Snowfall Volume Tracker (Sept 30 – June 1)
 season_md_list = build_season_md_list(ref_start_year=CURRENT_SEASON_START)
@@ -1591,11 +1869,7 @@ def plot_snowfall_records_map(points: list, marker_shape: str, threshold_label: 
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
     fig, ax = plt.subplots(figsize=(15, 9), subplot_kw={"projection": proj}, dpi=200)
     ax.set_extent([-125, -66.5, 24, 50], crs=ccrs.PlateCarree())
-
-    ax.add_feature(cfeature.LAND, facecolor="#f8fafc", zorder=0)
-    ax.add_feature(cfeature.OCEAN, facecolor="#e0f2fe", zorder=0)
-    ax.add_feature(cfeature.LAKES, facecolor="#bae6fd", edgecolor="#0284c7", linewidth=0.5, zorder=2)
-    add_crisp_borders(ax, is_light_basemap=True)
+    add_uniform_basemap(ax, lake_linewidth=0.5, is_light_basemap=True)
 
     marker_size = 200 if marker_shape == "*" else 110
 
