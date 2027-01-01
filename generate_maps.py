@@ -489,6 +489,28 @@ def _plot_transparent_bordered_circles(ax, metro_objs: list[tuple[str, float, fl
     ])
 
 
+def _plot_transparent_bordered_stars(ax, star_objs: list[tuple[str, float, float]]) -> None:
+    """Plots unlabeled star markers with transparent fill and a white stroke with dark edge."""
+    if not star_objs:
+        return
+    scatter = ax.scatter(
+        [s[2] for s in star_objs],
+        [s[1] for s in star_objs],
+        s=170,
+        marker="*",
+        facecolor="none",
+        edgecolor="white",
+        linewidth=1.7,
+        transform=ccrs.PlateCarree(),
+        zorder=7,
+    )
+    scatter.set_path_effects([
+        pe.Stroke(linewidth=3.6, foreground="#0f172a"),
+        pe.Stroke(linewidth=2.0, foreground="white"),
+        pe.Normal(),
+    ])
+
+
 def find_metro_record_departures(
     lats: np.ndarray,
     lons: np.ndarray,
@@ -529,55 +551,61 @@ def find_metro_record_departures(
     return matches
 
 
-def extract_extreme_point(
+def extract_extreme_neighborhood(
     lons: np.ndarray,
     lats: np.ndarray,
     signed_departure: np.ndarray,
     mode: str,
+    radius_deg: float = 0.35,
+    search_window_deg: float = 2.0,
+    min_neighbors: int = 3,
 ) -> tuple[float, float, float] | None:
-    if np.all(np.isnan(signed_departure)):
+    """
+    Computes a small-radius (~24-mi radius) neighborhood-averaged extreme
+    departure around the active record region rather than a single grid cell.
+    """
+    valid = ~np.isnan(signed_departure)
+    if not np.any(valid):
         return None
-    flat_idx = int(np.nanargmax(signed_departure) if mode == "max" else np.nanargmin(signed_departure))
-    idx = np.unravel_index(flat_idx, signed_departure.shape)
-    val = float(signed_departure[idx])
 
     lon_arr = np.asarray(lons)
     lat_arr = np.asarray(lats)
     if lon_arr.ndim == 1 and lat_arr.ndim == 1:
-        pt_lon = float(lon_arr[idx[1]])
-        pt_lat = float(lat_arr[idx[0]])
+        lon_grid, lat_grid = np.meshgrid(lon_arr, lat_arr)
     else:
-        pt_lon = float(lon_arr[idx])
-        pt_lat = float(lat_arr[idx])
-    return val, pt_lat, pt_lon
+        lon_grid, lat_grid = lon_arr, lat_arr
 
+    raw_flat = int(np.nanargmax(signed_departure) if mode == "max" else np.nanargmin(signed_departure))
+    raw_idx = np.unravel_index(raw_flat, signed_departure.shape)
+    seed_lat = float(lat_grid[raw_idx])
+    seed_lon = float(lon_grid[raw_idx])
 
-def find_nearest_state_fallback(lon: float, lat: float) -> str:
-    fallback_centroids = [
-        ("Maine", -69.2, 45.3), ("New Hampshire", -71.6, 43.7), ("Vermont", -72.7, 44.0),
-        ("Massachusetts", -71.8, 42.3), ("Rhode Island", -71.5, 41.7), ("Connecticut", -72.7, 41.6),
-        ("New York", -75.5, 43.0), ("New Jersey", -74.5, 40.2), ("Pennsylvania", -77.7, 40.9),
-        ("Delaware", -75.5, 39.0), ("Maryland", -76.7, 39.0), ("Virginia", -78.6, 37.5),
-        ("West Virginia", -80.6, 38.6), ("North Carolina", -79.8, 35.5), ("South Carolina", -80.9, 33.8),
-        ("Georgia", -83.4, 32.7), ("Florida", -81.7, 28.1), ("Alabama", -86.8, 32.8),
-        ("Mississippi", -89.7, 32.7), ("Tennessee", -86.3, 35.8), ("Kentucky", -85.3, 37.5),
-        ("Ohio", -82.8, 40.4), ("Indiana", -86.2, 40.0), ("Illinois", -89.2, 40.0),
-        ("Michigan", -85.4, 44.3), ("Wisconsin", -89.8, 44.6), ("Minnesota", -94.3, 46.3),
-        ("Iowa", -93.5, 42.1), ("Missouri", -92.5, 38.4), ("Arkansas", -92.4, 34.8),
-        ("Louisiana", -91.9, 31.0), ("Oklahoma", -97.5, 35.6), ("Texas", -99.3, 31.5),
-        ("Kansas", -98.4, 38.5), ("Nebraska", -99.9, 41.5), ("South Dakota", -100.2, 44.4),
-        ("North Dakota", -100.5, 47.4), ("Montana", -109.6, 47.0), ("Wyoming", -107.5, 43.0),
-        ("Colorado", -105.5, 39.0), ("New Mexico", -106.1, 34.4), ("Arizona", -111.7, 34.3),
-        ("Utah", -111.7, 39.3), ("Nevada", -116.6, 39.3), ("Idaho", -114.6, 44.4),
-        ("Washington", -120.5, 47.4), ("Oregon", -120.6, 43.9), ("California", -119.7, 37.2),
-    ]
-    best_name, best_dist = "Unknown", float("inf")
-    for name, c_lon, c_lat in fallback_centroids:
-        d = (lon - c_lon) ** 2 + (lat - c_lat) ** 2
-        if d < best_dist:
-            best_dist = d
-            best_name = name
-    return best_name
+    near_seed = valid & ((lat_grid - seed_lat) ** 2 + (lon_grid - seed_lon) ** 2 <= (search_window_deg ** 2))
+    cand_indices = np.argwhere(near_seed)
+
+    r_sq = radius_deg ** 2
+    best_val = None
+    best_lat = None
+    best_lon = None
+
+    for r_idx, c_idx in cand_indices:
+        c_lat = float(lat_grid[r_idx, c_idx])
+        c_lon = float(lon_grid[r_idx, c_idx])
+        mask = valid & ((lat_grid - c_lat) ** 2 + (lon_grid - c_lon) ** 2 <= r_sq)
+        if np.sum(mask) < min_neighbors:
+            continue
+        neighborhood_mean = float(np.nanmean(signed_departure[mask]))
+        if best_val is None:
+            best_val, best_lat, best_lon = neighborhood_mean, c_lat, c_lon
+        elif mode == "max" and neighborhood_mean > best_val:
+            best_val, best_lat, best_lon = neighborhood_mean, c_lat, c_lon
+        elif mode == "min" and neighborhood_mean < best_val:
+            best_val, best_lat, best_lon = neighborhood_mean, c_lat, c_lon
+
+    if best_val is not None:
+        return best_val, best_lat, best_lon
+
+    return float(signed_departure[raw_idx]), seed_lat, seed_lon
 
 
 def plot_single_record_departure_map(
@@ -590,6 +618,8 @@ def plot_single_record_departure_map(
     cbar_title: str,
     out_filename: str,
     metro_objs: list[tuple[str, float, float, float]] | None = None,
+    star_objs: list[tuple[str, float, float]] | None = None,
+    star_label: str = "Extreme (~24-mi radius avg)",
     callout_text: str | None = None,
 ) -> None:
     proj = ccrs.LambertConformal(central_longitude=-96.0, central_latitude=39.0)
@@ -609,6 +639,8 @@ def plot_single_record_departure_map(
 
     if metro_objs:
         _plot_transparent_bordered_circles(ax, [(m[0], m[1], m[2]) for m in metro_objs])
+    if star_objs:
+        _plot_transparent_bordered_stars(ax, star_objs)
 
     legend_bg = FancyBboxPatch(
         (0.875, 0.045), 0.095, 0.895,
@@ -628,6 +660,29 @@ def plot_single_record_departure_map(
     )
     cbar.ax.set_yticklabels([f'{b:g}"' for b in DEPARTURE_BOUNDS], fontsize=7.5)
     cax.set_title(cbar_title, fontsize=8.5, fontweight="bold", pad=10)
+
+    marker_handles = [
+        Line2D(
+            [0], [0], marker="o", color="none", label="Major Metro (Record)",
+            markerfacecolor="none", markeredgecolor="#0f172a", markeredgewidth=1.8, markersize=8,
+        ),
+        Line2D(
+            [0], [0], marker="*", color="none", label=star_label,
+            markerfacecolor="none", markeredgecolor="#0f172a", markeredgewidth=1.8, markersize=12,
+        ),
+    ]
+    marker_legend = ax.legend(
+        handles=marker_handles,
+        loc="lower right",
+        bbox_to_anchor=(0.865, 0.03),
+        fontsize=8.8,
+        frameon=True,
+        facecolor="white",
+        edgecolor="#334155",
+        framealpha=0.94,
+    )
+    marker_legend.get_frame().set_linewidth(0.9)
+    marker_legend.set_zorder(10)
 
     if callout_text:
         ax.text(
@@ -1247,26 +1302,31 @@ print("Major metros in RECORD LOW:")
 for city, _, _, dep in low_metros_dep or [("None", 0, 0, 0)]:
     print(f"  - {city}: {dep:.1f}\"" if city != "None" else "  - None")
 
-max_ext = extract_extreme_point(ds_current["lon"].values, ds_current["lat"].values, signed_high_dep, "max")
-min_ext = extract_extreme_point(ds_current["lon"].values, ds_current["lat"].values, signed_low_dep, "min")
+max_ext = extract_extreme_neighborhood(ds_current["lon"].values, ds_current["lat"].values, signed_high_dep, "max", radius_deg=0.35)
+min_ext = extract_extreme_neighborhood(ds_current["lon"].values, ds_current["lat"].values, signed_low_dep, "min", radius_deg=0.35)
+
+max_stars = [("Max", max_ext[1], max_ext[2])] if max_ext else []
+min_stars = [("Min", min_ext[1], min_ext[2])] if min_ext else []
 
 if max_ext:
-    max_state = find_nearest_state_fallback(max_ext[2], max_ext[1])
-    max_lines = [f"Highest Max Departure: +{max_ext[0]:.1f}\" ({max_state})"]
+    max_lines = [f"Highest Max Departure (~24-mi radius avg): +{max_ext[0]:.1f}\""]
     if high_metros_dep:
         max_lines.append("Metros: " + ", ".join(f"{c} (+{d:.1f}\")" for c, _, _, d in high_metros_dep))
     max_callout = "\n".join(max_lines)
+    print(max_lines[0])
 else:
-    max_callout = "Highest Max Departure: None"
+    max_callout = "Highest Max Departure (~24-mi radius avg): None"
+    print(max_callout)
 
 if min_ext:
-    min_state = find_nearest_state_fallback(min_ext[2], min_ext[1])
-    min_lines = [f"Lowest Min Departure: {min_ext[0]:.1f}\" ({min_state})"]
+    min_lines = [f"Lowest Min Departure (~24-mi radius avg): {min_ext[0]:.1f}\""]
     if low_metros_dep:
         min_lines.append("Metros: " + ", ".join(f"{c} ({d:.1f}\")" for c, _, _, d in low_metros_dep))
     min_callout = "\n".join(min_lines)
+    print(min_lines[0])
 else:
-    min_callout = "Lowest Min Departure: None"
+    min_callout = "Lowest Min Departure (~24-mi radius avg): None"
+    print(min_callout)
 
 high_colors = [
     "#bbf7d0", "#86efac", "#4ade80", "#22c55e",
@@ -1290,6 +1350,8 @@ plot_single_record_departure_map(
     cbar_title="Above\nClimo Max\n(in.)",
     out_filename="snowfall_record_high_departure_conus.png",
     metro_objs=high_metros_dep,
+    star_objs=max_stars,
+    star_label="Highest Max (~24-mi radius avg)",
     callout_text=max_callout,
 )
 
@@ -1306,6 +1368,8 @@ plot_single_record_departure_map(
     cbar_title="Below\nClimo Min\n(in.)",
     out_filename="snowfall_record_low_departure_conus.png",
     metro_objs=low_metros_dep,
+    star_objs=min_stars,
+    star_label="Lowest Min (~24-mi radius avg)",
     callout_text=min_callout,
 )
 
