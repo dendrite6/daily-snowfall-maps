@@ -206,6 +206,8 @@
                 <label for="records-metric-select">Select map: </label>
                 <select id="records-metric-select" onchange="updateRecordsMap()">
                     <option value="conus_grid" selected>CONUS Grid Records</option>
+                    <option value="record_high_departure">Record High Departure</option>
+                    <option value="record_low_departure">Record Low Departure</option>
                     <option value="station_measurable">Select Stations Only: Latest Measurable Snow</option>
                     <option value="station_1inch">Select Stations Only: Latest 1" Snow</option>
                 </select>
@@ -405,6 +407,16 @@
                 src: 'snowfall_historical_records_conus.png',
                 alt: '2026/2027 Strict Snowfall Records',
                 desc: "Highlights CONUS grid cells tracking at absolute record-high (green) or record-low (red) accumulation levels compared to the 2008/2009–2025/2026 range (note: the station first-snow views only include select stations, not all stations or full CONUS coverage)."
+            },
+            'record_high_departure': {
+                src: 'snowfall_record_high_departure_conus.png',
+                alt: '2026/2027 Season-to-Date Snowfall Record-High Departure Map',
+                desc: "Displays 2026/2027 season-to-date snowfall departure (in inches) above the 2008/2009–2025/2026 climatological maximum only where record-high grid cells exist."
+            },
+            'record_low_departure': {
+                src: 'snowfall_record_low_departure_conus.png',
+                alt: '2026/2027 Season-to-Date Snowfall Record-Low Departure Map',
+                desc: "Displays 2026/2027 season-to-date snowfall departure (in inches) below the 2008/2009–2025/2026 climatological minimum only where record-low grid cells exist."
             },
             'station_measurable': {
                 src: 'latest_measurable_snow_tracker.png',
