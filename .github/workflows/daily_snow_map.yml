@@ -51,6 +51,8 @@ jobs:
         
         # Stage all generated climatology, accumulation, record, chart, station, and year-by-year PNG assets
         git add snowfall_historical_records_conus.png || true
+        git add snowfall_record_high_departure_conus.png || true
+        git add snowfall_record_low_departure_conus.png || true
         git add snowfall_anomaly_2026_vs_climo.png || true
         git add snowfall_pct_of_normal_2026.png || true
         git add snowfall_percentile_2026.png || true
